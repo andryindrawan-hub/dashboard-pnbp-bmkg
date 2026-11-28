@@ -4596,28 +4596,65 @@ function totalsForSatker(r){
 }
 function renderHist(){
  const root=$id('v');if(!root)return;
- // HIST selalu berasal dari spreadsheet historis lama (sheet LAPORAN LOOKER kolom AL:AU).
- // Database baru hanya menambahkan nilai input manual; tidak menjadi prasyarat untuk render.
- const allSatkers=getSatkerRows(),q=norm(DB.query),list=DB.mode==='layanan'?allSatkers:allSatkers.filter(r=>!q||norm(r.name).includes(q));
+ const allSatkers=getSatkerRows(),q=norm(DB.query);
  if(!allSatkers.length){
-  root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub">Histori target dan realisasi 2024–2027 dibaca dari spreadsheet lama.</p></div></div><div class="note">Data histori dari spreadsheet lama belum berhasil dimuat. Periksa koneksi data historis, lalu muat ulang dashboard.</div><button class="b g" onclick="location.reload()">Muat ulang data historis</button><p class="hdb-status">${safe(DB.status||'Database input manual belum diperiksa.')}</p>`;
+  root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub" style="margin:0">Lihat target 2024–2027, realisasi 2024–2027, dan proyeksi target 2028.</p></div></div><div class="gxc"><h3>Data histori belum tersedia</h3><p class="gxtx">Data histori tetap dibaca dari spreadsheet lama. Database baru hanya digunakan untuk menyimpan input manual 2028.</p><p class="gxtx">${safe(DB.status||'Database input manual belum diperiksa.')}</p><button class="b g" onclick="location.reload()">Muat ulang data historis</button></div>`;
   return;
  }
- const sumP=allSatkers.reduce((a,r)=>a+projectionFor(r),0),sumR=allSatkers.reduce((a,r)=>a+(totalsForSatker(r).recTotal||0),0),sumO=allSatkers.reduce((a,r)=>a+(totalsForSatker(r).offTotal||0),0);
- let rowsHtml='',tableTitle='Nama Satker';
- if(DB.mode==='layanan'){
-  const ag=new Map();
-  allSatkers.forEach(r=>{const sc=satkerCode(r);(r.children||[]).forEach(ch=>{const svc=rows(DB.master.layanan).find(x=>norm(field(x,'Nama_Layanan'))===norm(ch.name));const code=String(field(svc,'Kode_Layanan')||'');const key=code||norm(ch.name);if(!ag.has(key))ag.set(key,{name:ch.name,code,projection:0,rec:0,off:0,hasRec:false,hasOff:false});const a=ag.get(key);a.projection+=hCalc(ch).usul;const rd=DB.recDetail.find(d=>String(field(d,'Kode_Satker'))===sc&&String(field(d,'Kode_Layanan'))===code);const od=DB.officialDetail.find(d=>String(field(d,'Kode_Satker'))===sc&&String(field(d,'Kode_Layanan'))===code);if(rd){a.rec+=nval(field(rd,'Nominal'))||0;a.hasRec=true}if(od){a.off+=nval(field(od,'Nominal'))||0;a.hasOff=true}})});
-  [...DB.recDetail,...DB.officialDetail].forEach(d=>{const code=String(field(d,'Kode_Layanan')||''),svc=rows(DB.master.layanan).find(x=>String(field(x,'Kode_Layanan'))===code),name=String(field(d,'Nama_Layanan')||field(svc,'Nama_Layanan')||code);if(!ag.has(code))ag.set(code,{name,code,projection:0,rec:0,off:0,hasRec:false,hasOff:false});const a=ag.get(code);if(DB.recDetail.includes(d)){a.rec+=nval(field(d,'Nominal'))||0;a.hasRec=true}else{a.off+=nval(field(d,'Nominal'))||0;a.hasOff=true}});
-  rowsHtml=[...ag.values()].filter(a=>!q||norm(a.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'id')).map((a,i)=>`<tr><td>${i+1}</td><td>${safe(a.name)}</td><td>${money(a.projection)}</td><td>${a.hasRec?money(a.rec):'Belum diinput'}</td><td>${a.hasOff?money(a.off):'Belum diinput'}</td></tr>`).join('');tableTitle='Nama Layanan';
+ const sumP=allSatkers.reduce((a,r)=>a+projectionFor(r),0);
+ const sumR=allSatkers.reduce((a,r)=>a+(totalsForSatker(r).recTotal||0),0);
+ const sumO=allSatkers.reduce((a,r)=>a+(totalsForSatker(r).offTotal||0),0);
+ const lastT=HIST.ty[HIST.ty.length-1],lastR=HIST.ry[HIST.ry.length-1];
+ const sumT=allSatkers.reduce((a,r)=>a+(r.t&&r.t[lastT]||0),0);
+ const sumReal=allSatkers.reduce((a,r)=>a+(r.r&&r.r[lastR]||0),0);
+ const visible=DB.mode==='layanan'?allSatkers:allSatkers.filter(r=>!q||norm(r.name).includes(q));
+ let tableRows='',tableName=DB.mode==='satker'?'Nama Satker':'Nama Layanan';
+ if(DB.mode==='satker'){
+  tableRows=visible.map((r,i)=>{
+   const t=totalsForSatker(r);
+   return `<tr onclick="openDbDetail(${i})"><td>${i+1}</td><td>${safe(r.name)}</td><td>${money(projectionFor(r))}</td><td>${t.recTotal==null?'Belum diinput':money(t.recTotal)}</td><td>${t.offTotal==null?'Belum diinput':money(t.offTotal)}</td></tr>`;
+  }).join('');
  }else{
-  rowsHtml=list.map((r,i)=>{const t=totalsForSatker(r);return `<tr onclick="openDbDetail(${i})"><td>${i+1}</td><td>${safe(r.name)}</td><td>${money(projectionFor(r))}</td><td>${t.recTotal==null?'Belum diinput':money(t.recTotal)}</td><td>${t.offTotal==null?'Belum diinput':money(t.offTotal)}</td></tr>`}).join('');
+  const ag=new Map();
+  allSatkers.forEach(r=>{
+   const sc=satkerCode(r);
+   (r.children||[]).forEach(ch=>{
+    const svc=rows(DB.master.layanan).find(x=>norm(field(x,'Nama_Layanan'))===norm(ch.name));
+    const code=String(field(svc,'Kode_Layanan')||'');
+    const key=code||norm(ch.name);
+    if(!ag.has(key))ag.set(key,{name:ch.name,code,projection:0,rec:0,off:0,hasRec:false,hasOff:false});
+    const a=ag.get(key);a.projection+=hCalc(ch).usul;
+    const rd=DB.recDetail.find(d=>String(field(d,'Kode_Satker'))===sc&&String(field(d,'Kode_Layanan'))===code);
+    const od=DB.officialDetail.find(d=>String(field(d,'Kode_Satker'))===sc&&String(field(d,'Kode_Layanan'))===code);
+    if(rd){a.rec+=nval(field(rd,'Nominal'))||0;a.hasRec=true}
+    if(od){a.off+=nval(field(od,'Nominal'))||0;a.hasOff=true}
+   });
+  });
+  [...DB.recDetail,...DB.officialDetail].forEach(d=>{
+   const code=String(field(d,'Kode_Layanan')||'');
+   const svc=rows(DB.master.layanan).find(x=>String(field(x,'Kode_Layanan'))===code);
+   const name=String(field(d,'Nama_Layanan')||field(svc,'Nama_Layanan')||code);
+   if(!ag.has(code))ag.set(code,{name,code,projection:0,rec:0,off:0,hasRec:false,hasOff:false});
+   const a=ag.get(code);
+   if(DB.recDetail.includes(d)){a.rec+=nval(field(d,'Nominal'))||0;a.hasRec=true}
+   else{a.off+=nval(field(d,'Nominal'))||0;a.hasOff=true}
+  });
+  const serviceList=[...ag.values()].filter(a=>!q||norm(a.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'id'));
+  tableRows=serviceList.map((a,i)=>`<tr><td>${i+1}</td><td>${safe(a.name)}</td><td>${money(a.projection)}</td><td>${a.hasRec?money(a.rec):'Belum diinput'}</td><td>${a.hasOff?money(a.off):'Belum diinput'}</td></tr>`).join('');
  }
- root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub">Proyeksi dihitung dari histori; rekomendasi dan usulan resmi dicatat terpisah.</p></div></div>
- <div class="hdb-summary"><div><small>Total Proyeksi 2028</small><b>${money(sumP)}</b></div><div><small>Total Rekomendasi 2028</small><b>${money(sumR)}</b></div><div><small>Total Usulan Resmi 2028</small><b>${money(sumO)}</b></div></div>
- <div class="note" style="margin:10px 0">Histori target dan realisasi 2024–2027: spreadsheet lama. Input Rekomendasi dan Usulan Target 2028: database baru. ${DB.ready?'Data input manual terhubung.':safe(DB.status||'Data input manual belum terhubung; histori tetap tersedia.')} <button class="b" style="margin-left:8px" onclick="loadDb()">Muat ulang data input</button></div><div class="hdb-toolbar"><div class="hdb-mode"><button class="${DB.mode==='satker'?'on':''}" onclick="setDbMode('satker')">Per Satker</button><button class="${DB.mode==='layanan'?'on':''}" onclick="setDbMode('layanan')">Per Layanan</button></div><input type="search" value="${safe(DB.query)}" placeholder="Cari ${DB.mode==='satker'?'nama Satker':'nama layanan'}…" oninput="DB.query=this.value;renderHist()"><button class="b" onclick="loadDb()">Muat ulang input manual</button></div>
- <div class="hdb-table-wrap"><table class="hdb-table"><thead><tr><th>No</th><th>${tableTitle}</th><th>Proyeksi 2028</th><th>Rekomendasi Target 2028</th><th>Usulan Target 2028</th></tr></thead><tbody>${rowsHtml||'<tr><td colspan="5">Data Satker belum tersedia.</td></tr>'}</tbody>${DB.mode==='satker'?`<tfoot><tr class="hdb-total"><td></td><td>Total</td><td>${money(sumP)}</td><td>${money(sumR)}</td><td>${money(sumO)}</td></tr></tfoot>`:''}</table></div><p class="hdb-status">${safe(DB.status)}</p>`;
+ const summary=`<div class="hxk"><div class="zlc" style="--c:#527FA6"><small>Total target ${lastT}</small><b>${money(sumT)}</b></div><div class="zlc" style="--c:#23877B"><small>Total realisasi ${lastR}</small><b>${money(sumReal)}</b></div><div class="zlc" style="--c:#A97835"><small>Total proyeksi 2028</small><b>${money(sumP)}</b></div></div>
+ <div class="hxsummary"><strong>Rekomendasi 2028: ${money(sumR)} · Usulan resmi 2028: ${money(sumO)}</strong><span>${DB.ready?'Database input manual terhubung.':safe(DB.status||'Database input manual belum terhubung; histori tetap ditampilkan.')}</span></div>`;
+ const controls=`<div class="hxctl"><div id="hctl">${hCtl()}</div><div class="hxsearch"><label><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" value="${safe(DB.query)}" placeholder="Cari ${DB.mode==='satker'?'nama Satker':'nama layanan'}..." aria-label="Cari histori" oninput="DB.query=this.value;renderHist()"></label></div></div>`;
+ const table=`<div class="tbl"><div class="scroll"><table class="pnt hxtab"><thead><tr><th>No</th><th>${tableName}</th><th>Proyeksi 2028</th><th>Rekomendasi Target 2028</th><th>Usulan Target 2028</th></tr></thead><tbody>${tableRows||'<tr><td colspan="5">Data belum tersedia.</td></tr>'}</tbody>${DB.mode==='satker'?`<tfoot><tr class="gp"><td></td><td>Total</td><td>${money(sumP)}</td><td>${money(sumR)}</td><td>${money(sumO)}</td></tr></tfoot>`:''}</table></div></div>`;
+ root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub" style="margin:0">Lihat histori target dan realisasi 2024–2027 serta input perencanaan target 2028.</p></div><div style="display:flex;gap:8px"><button class="b" onclick="loadDb()">Muat ulang input</button></div></div>
+ <div class="hxmode"><span>Tampilan data</span><button class="${DB.mode==='satker'?'on':''}" onclick="setDbMode('satker')">Per Satker</button><button class="${DB.mode==='layanan'?'on':''}" onclick="setDbMode('layanan')">Per Layanan</button></div>
+ ${summary}
+ ${controls}
+ <div class="hxhint">${hDesc()}</div>
+ <div id="hres">${table}</div>
+ <p class="hxfoot">Klik nama Satker pada tabel untuk membuka rincian layanan dan mengisi data manual 2028.</p>`;
 }
+
 function setDbMode(mode){DB.mode=mode;renderHist()}
 function serviceRowsFor(r){
  const code=satkerCode(r),historical=rows(r.children),saved=findDetails(DB.recDetail,code),official=findDetails(DB.officialDetail,code);
