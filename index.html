@@ -4217,7 +4217,7 @@ function showHist(i,keepDetailSort=false){
  const r=H_ACTIVE_ROWS[i];if(!r)return;const c=hCalc(r),PY=hPY(),lt=HIST.ty[HIST.ty.length-1];
  const ys=[...new Set([...HIST.ty,...HIST.ry])].sort();
  const parentKey=hManualParentKey(hMode,r.name,r.province||'');
- let dt=`<table class="pnt hxparent-summary"><thead><tr><th>Tahun</th><th>Target</th><th>Realisasi</th><th>Capaian</th><th>Input Target 2028</th></tr></thead><tbody>${ys.map(y=>{const t=r.t[y],rv=r.r[y],p=t>0&&rv!=null?rv/t*100:null;return `<tr><td>${y}</td><td>${t==null?'-':F(t)}</td><td>${rv==null?'-':F(rv)}</td><td>${p==null?'-':pf(p)}</td><td>-</td></tr>`}).join('')}<tr class="hxparent-2028"><td>2028</td><td>-</td><td>-</td><td>-</td><td><div class="hx-parent-stack"><span class="hx-parent-rec">Rekomendasi: Rp0</span><span class="hx-parent-off">Usulan: Belum diinput</span></div></td></tr></tbody></table>`;
+ let dt=`<table class="pnt hxparent-summary"><thead><tr><th>Tahun</th><th>Target</th><th>Realisasi</th><th>Capaian</th></tr></thead><tbody>${ys.map(y=>{const t=r.t[y],rv=r.r[y],p=t>0&&rv!=null?rv/t*100:null;return `<tr><td>${y}</td><td>${t==null?'-':F(t)}</td><td>${rv==null?'-':F(rv)}</td><td>${p==null?'-':pf(p)}</td></tr>`}).join('')}<tr class="hxparent-2028"><td>2028</td><td><div class="hx-parent-stack"><span class="hx-parent-rec">Rekomendasi: Rp0</span><span class="hx-parent-off">Usulan: Belum diinput</span></div></td><td>-</td><td>-</td></tr></tbody></table>`;
  const childTitle=hMode==='satker'?'Rincian Layanan':'Rincian Satker';
  const children=(r.children||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'id'));
  H_MANUAL_CONTEXT={mode:hMode,parent:r.name,parentProvince:r.province||'',parentKey:parentKey,activeIndex:i,children:children.map(x=>({name:x.name,province:x.province||'',row:x,key:hManualKey(hMode,r.name,x.name,x.province||'')}))};
@@ -4508,10 +4508,10 @@ tcDom();
 .hxchildtab th:nth-child(1),.hxchildtab td:nth-child(1){min-width:48px}
 .hxchildtab th:nth-child(2),.hxchildtab td:nth-child(2){left:48px;min-width:245px}
 .hxchildtab th:nth-child(9),.hxchildtab td:nth-child(9){white-space:nowrap}
-.hxparent-summary th:nth-child(n+5),.hxparent-summary td:nth-child(n+5){min-width:130px}
+.hxparent-summary th:nth-child(2),.hxparent-summary td:nth-child(2){min-width:170px}
 
 </style>
 
 <style>
-.hx-parent-stack{display:flex;flex-direction:column;gap:5px;min-width:145px}.hx-parent-stack span{display:block;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:10px;white-space:nowrap}.hxparent-summary th:last-child,.hxparent-summary td:last-child{min-width:170px}
+.hx-parent-stack{display:flex;flex-direction:column;gap:5px;min-width:145px}.hx-parent-stack span{display:block;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:10px;white-space:nowrap}.hxparent-summary th:nth-child(2),.hxparent-summary td:nth-child(2){min-width:170px}
 </style>
