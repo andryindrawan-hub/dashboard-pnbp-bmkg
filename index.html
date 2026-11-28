@@ -3517,6 +3517,46 @@ nav::-webkit-scrollbar-thumb { background: rgba(224,237,247,.38) !important; }
 .hxvol-wrap small{font-size:9px;line-height:1.3;color:var(--mute);white-space:normal}
 .hxmanual-cell .hxmanual-input{min-width:105px;max-width:150px}
 .hxvol-wrap .hxmanual-input{width:100%}
+
+/* Revisi kartu Histori & Usulan Target 2028: pertahankan gaya kartu lama, lebarkan area detail. */
+#rd .pmdc:has(.hdb-detail-card){width:min(1500px,96vw)!important;max-width:96vw!important}
+#rdb{max-height:calc(88vh - 86px);overflow:auto!important;padding:0 20px 20px!important}
+.hdb-history-card{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:14px 16px;margin:2px 0 16px}
+.hdb-history-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;color:var(--ink);font-size:13px}
+.hdb-history-title span{font-size:11px;color:var(--mute)}
+.hdb-history-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(330px,.88fr);gap:16px;align-items:stretch}
+.hdb-history-chart{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg,#f8fafc)}
+.hdb-history-chart>svg{display:block;width:100%;height:auto;max-height:260px}
+.hdb-history-table{width:100%;min-width:0!important;table-layout:fixed}
+.hdb-history-table th,.hdb-history-table td{padding:9px 10px!important;font-size:12px!important;text-align:right}
+.hdb-history-table th:first-child,.hdb-history-table td:first-child{text-align:center;width:66px}
+.hdb-2028-row td{background:rgba(82,127,166,.07);font-weight:700}
+.hdb-detail-card{width:100%;min-width:0}
+.hdb-detail-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:4px 0 9px}
+.hdb-detail-head h3{font-size:15px;margin:0}
+.hdb-detail-head label{font-size:11px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.hdb-input-guides{display:flex;justify-content:flex-end;gap:clamp(22px,5vw,76px);font-size:11px;color:var(--mute);margin:0 18px 6px}
+.hdb-table-wrap{width:100%;overflow:auto;max-height:55vh;border:1px solid var(--line);border-radius:10px;overscroll-behavior:contain}
+.hdb-detail-table{border-collapse:separate!important;border-spacing:0!important;table-layout:fixed;min-width:1260px;width:100%}
+.hdb-detail-table th,.hdb-detail-table td{box-sizing:border-box;padding:9px 10px!important;font-size:12px!important;vertical-align:middle}
+.hdb-detail-table th:nth-child(1),.hdb-detail-table td:nth-child(1){position:sticky;left:0;z-index:8;width:52px;min-width:52px;max-width:52px;text-align:center;background:var(--card)}
+.hdb-detail-table th:nth-child(2),.hdb-detail-table td:nth-child(2){position:sticky;left:52px;z-index:8;width:260px;min-width:260px;max-width:260px;text-align:left;white-space:normal;background:var(--card);box-shadow:2px 0 4px rgba(20,40,60,.06)}
+.hdb-detail-table th:nth-child(3),.hdb-detail-table td:nth-child(3){position:sticky;left:312px;z-index:8;width:145px;min-width:145px;max-width:145px;text-align:right;background:var(--card);box-shadow:2px 0 4px rgba(20,40,60,.06)}
+.hdb-detail-table thead th{position:sticky;top:0;z-index:12;background:var(--panel,var(--card));white-space:normal;text-align:center}
+.hdb-detail-table thead th:nth-child(-n+3){z-index:18}
+.hdb-detail-table td:nth-child(4){width:170px;text-align:right}
+.hdb-detail-table td:nth-child(5),.hdb-detail-table td:nth-child(6){width:260px}
+.hdb-detail-table .hdb-service-name{font-weight:600;line-height:1.45}
+.hdb-detail-table .hdb-frozen-target{text-align:right;font-variant-numeric:tabular-nums}
+.hdb-detail-table .hdb-projection{text-align:right;font-variant-numeric:tabular-nums}
+.hdb-detail-table .hdb-projection small{display:block;color:var(--mute);font-size:10px;margin-top:3px}
+.hdb-detail-table .hdb-stack{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.hdb-detail-table .hdb-input{width:145px;max-width:100%;text-align:right}
+.hdb-detail-table .hdb-input.official{width:170px}
+.hdb-detail-table .hdb-stack small{font-size:10.5px;color:var(--mute);white-space:normal;text-align:right;line-height:1.35}
+.hdb-clickrow{cursor:pointer}.hdb-clickrow:hover{background:rgba(82,127,166,.06)}
+@media(max-width:760px){#rd .pmdc:has(.hdb-detail-card){width:98vw!important;max-width:98vw!important}.hdb-history-grid{grid-template-columns:minmax(0,1fr)}#rdb{padding:0 12px 14px!important}.hdb-history-title{align-items:flex-start;flex-direction:column;gap:3px}.hdb-table-wrap{max-height:52vh}}
+
 </style>
 </head>
 <body>
@@ -3536,7 +3576,7 @@ nav::-webkit-scrollbar-thumb { background: rgba(224,237,247,.38) !important; }
 <footer>Dashboard internal Biro Perencanaan BMKG. Sumber data: SIMPONI.</footer>
 </div>
 <div id="t" role="status"></div>
-<div id="rd" class="pmd" role="dialog" aria-modal="true" aria-labelledby="rdt" hidden><div class="pmdc"><div class="pmdh"><div><small id="rds">Rincian per Akun Layanan</small><h3 id="rdt"></h3></div><div id="hdetail-tools" class="hxdetail-tools" hidden><button type="button" class="pbt" onclick="exportHistDetail()">Unduh Excel</button><label class="pbt hximport-label">Impor Excel<input hidden type="file" accept=".xlsx,.xls" onchange="const f=this.files&&this.files[0];this.value='';if(f)importHistDetailExcel(f)"></label></div><button id="rdx" class="pmdx" aria-label="Tutup" onclick="closeDet()">&times;</button></div><div id="rdb"></div></div></div>
+<div id="rd" class="pmd" role="dialog" aria-modal="true" aria-labelledby="rdt" hidden><div class="pmdc"><div class="pmdh"><div><small id="rds">Rincian per Akun Layanan</small><h3 id="rdt"></h3></div><div id="hdetail-tools" class="hxdetail-tools" hidden><button type="button" class="pbt" onclick="exportDbDetailExcel()">Unduh Excel</button><label class="pbt hximport-label">Impor Excel<input hidden type="file" accept=".xlsx,.xls" onchange="const f=this.files&&this.files[0];this.value='';if(f)importDbDetailExcel(f)"></label></div><button id="rdx" class="pmdx" aria-label="Tutup" onclick="closeDet()">&times;</button></div><div id="rdb"></div></div></div>
 <div id="hscenarioModal" class="hxscenario-overlay" role="dialog" aria-modal="true" aria-labelledby="hscenarioTitle" aria-describedby="hscenarioDesc" hidden onclick="if(event.target===this)closeHScenario()">
  <section class="hxscenario-card">
   <div class="hxscenario-kicker">KONFIRMASI SKENARIO PROYEKSI</div>
@@ -4596,65 +4636,24 @@ function totalsForSatker(r){
 }
 function renderHist(){
  const root=$id('v');if(!root)return;
- const allSatkers=getSatkerRows(),q=norm(DB.query);
- if(!allSatkers.length){
-  root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub" style="margin:0">Lihat target 2024–2027, realisasi 2024–2027, dan proyeksi target 2028.</p></div></div><div class="gxc"><h3>Data histori belum tersedia</h3><p class="gxtx">Data histori tetap dibaca dari spreadsheet lama. Database baru hanya digunakan untuk menyimpan input manual 2028.</p><p class="gxtx">${safe(DB.status||'Database input manual belum diperiksa.')}</p><button class="b g" onclick="location.reload()">Muat ulang data historis</button></div>`;
-  return;
- }
- const sumP=allSatkers.reduce((a,r)=>a+projectionFor(r),0);
- const sumR=allSatkers.reduce((a,r)=>a+(totalsForSatker(r).recTotal||0),0);
- const sumO=allSatkers.reduce((a,r)=>a+(totalsForSatker(r).offTotal||0),0);
- const lastT=HIST.ty[HIST.ty.length-1],lastR=HIST.ry[HIST.ry.length-1];
- const sumT=allSatkers.reduce((a,r)=>a+(r.t&&r.t[lastT]||0),0);
- const sumReal=allSatkers.reduce((a,r)=>a+(r.r&&r.r[lastR]||0),0);
- const visible=DB.mode==='layanan'?allSatkers:allSatkers.filter(r=>!q||norm(r.name).includes(q));
- let tableRows='',tableName=DB.mode==='satker'?'Nama Satker':'Nama Layanan';
+ const all=getSatkerRows(),q=norm(DB.query),visible=DB.mode==='satker'?all.filter(r=>!q||norm(r.name).includes(q)):all;
+ if(!all.length){root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub">Histori target dan realisasi 2024–2027 tetap dibaca dari spreadsheet lama.</p></div></div><div class="note">Data historis dari spreadsheet lama belum berhasil dimuat. Periksa sumber historis, lalu muat ulang dashboard.</div><button class="b g" onclick="location.reload()">Muat ulang data historis</button>`;return;}
+ const sumP=all.reduce((a,r)=>a+projectionFor(r),0),sumR=all.reduce((a,r)=>a+(totalsForSatker(r).recTotal||0),0),sumO=all.reduce((a,r)=>a+(totalsForSatker(r).offTotal||0),0);
+ let rowsHtml='',title=DB.mode==='satker'?'Nama Satker':'Nama Layanan';
  if(DB.mode==='satker'){
-  tableRows=visible.map((r,i)=>{
-   const t=totalsForSatker(r);
-   return `<tr onclick="openDbDetail(${i})"><td>${i+1}</td><td>${safe(r.name)}</td><td>${money(projectionFor(r))}</td><td>${t.recTotal==null?'Belum diinput':money(t.recTotal)}</td><td>${t.offTotal==null?'Belum diinput':money(t.offTotal)}</td></tr>`;
-  }).join('');
+  rowsHtml=visible.map((r,i)=>{const t=totalsForSatker(r);return `<tr class="hdb-clickrow" onclick="openDbDetail(${i})"><td>${i+1}</td><td>${safe(r.name)}</td><td>${money(projectionFor(r))}</td><td>${t.recTotal==null?'Belum diinput':money(t.recTotal)}</td><td>${t.offTotal==null?'Belum diinput':money(t.offTotal)}</td></tr>`}).join('');
  }else{
-  const ag=new Map();
-  allSatkers.forEach(r=>{
-   const sc=satkerCode(r);
-   (r.children||[]).forEach(ch=>{
-    const svc=rows(DB.master.layanan).find(x=>norm(field(x,'Nama_Layanan'))===norm(ch.name));
-    const code=String(field(svc,'Kode_Layanan')||'');
-    const key=code||norm(ch.name);
-    if(!ag.has(key))ag.set(key,{name:ch.name,code,projection:0,rec:0,off:0,hasRec:false,hasOff:false});
-    const a=ag.get(key);a.projection+=hCalc(ch).usul;
-    const rd=DB.recDetail.find(d=>String(field(d,'Kode_Satker'))===sc&&String(field(d,'Kode_Layanan'))===code);
-    const od=DB.officialDetail.find(d=>String(field(d,'Kode_Satker'))===sc&&String(field(d,'Kode_Layanan'))===code);
-    if(rd){a.rec+=nval(field(rd,'Nominal'))||0;a.hasRec=true}
-    if(od){a.off+=nval(field(od,'Nominal'))||0;a.hasOff=true}
-   });
-  });
-  [...DB.recDetail,...DB.officialDetail].forEach(d=>{
-   const code=String(field(d,'Kode_Layanan')||'');
-   const svc=rows(DB.master.layanan).find(x=>String(field(x,'Kode_Layanan'))===code);
-   const name=String(field(d,'Nama_Layanan')||field(svc,'Nama_Layanan')||code);
-   if(!ag.has(code))ag.set(code,{name,code,projection:0,rec:0,off:0,hasRec:false,hasOff:false});
-   const a=ag.get(code);
-   if(DB.recDetail.includes(d)){a.rec+=nval(field(d,'Nominal'))||0;a.hasRec=true}
-   else{a.off+=nval(field(d,'Nominal'))||0;a.hasOff=true}
-  });
-  const serviceList=[...ag.values()].filter(a=>!q||norm(a.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'id'));
-  tableRows=serviceList.map((a,i)=>`<tr><td>${i+1}</td><td>${safe(a.name)}</td><td>${money(a.projection)}</td><td>${a.hasRec?money(a.rec):'Belum diinput'}</td><td>${a.hasOff?money(a.off):'Belum diinput'}</td></tr>`).join('');
+  const agg=new Map();
+  all.forEach(r=>{const sc=satkerCode(r);(r.children||[]).forEach(ch=>{const svc=rows(DB.master.layanan).find(x=>norm(field(x,'Nama_Layanan'))===norm(ch.name));const code=String(field(svc,'Kode_Layanan')||'');const key=code||norm(ch.name);if(!agg.has(key))agg.set(key,{name:ch.name,projection:0,rec:0,off:0,hasRec:false,hasOff:false});const a=agg.get(key);a.projection+=hCalc(ch).usul;const rd=DB.recDetail.filter(d=>String(field(d,'Kode_Satker'))===sc&&String(field(d,'Kode_Layanan'))===code),od=DB.officialDetail.filter(d=>String(field(d,'Kode_Satker'))===sc&&String(field(d,'Kode_Layanan'))===code);rd.forEach(d=>a.rec+=nval(field(d,'Nominal'))||0);od.forEach(d=>a.off+=nval(field(d,'Nominal'))||0);if(rd.length)a.hasRec=true;if(od.length)a.hasOff=true;});});
+  rowsHtml=[...agg.values()].filter(a=>!q||norm(a.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'id')).map((a,i)=>`<tr><td>${i+1}</td><td>${safe(a.name)}</td><td>${money(a.projection)}</td><td>${a.hasRec?money(a.rec):'Belum diinput'}</td><td>${a.hasOff?money(a.off):'Belum diinput'}</td></tr>`).join('');
  }
- const summary=`<div class="hxk"><div class="zlc" style="--c:#527FA6"><small>Total target ${lastT}</small><b>${money(sumT)}</b></div><div class="zlc" style="--c:#23877B"><small>Total realisasi ${lastR}</small><b>${money(sumReal)}</b></div><div class="zlc" style="--c:#A97835"><small>Total proyeksi 2028</small><b>${money(sumP)}</b></div></div>
- <div class="hxsummary"><strong>Rekomendasi 2028: ${money(sumR)} · Usulan resmi 2028: ${money(sumO)}</strong><span>${DB.ready?'Database input manual terhubung.':safe(DB.status||'Database input manual belum terhubung; histori tetap ditampilkan.')}</span></div>`;
- const controls=`<div class="hxctl"><div id="hctl">${hCtl()}</div><div class="hxsearch"><label><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" value="${safe(DB.query)}" placeholder="Cari ${DB.mode==='satker'?'nama Satker':'nama layanan'}..." aria-label="Cari histori" oninput="DB.query=this.value;renderHist()"></label></div></div>`;
- const table=`<div class="tbl"><div class="scroll"><table class="pnt hxtab"><thead><tr><th>No</th><th>${tableName}</th><th>Proyeksi 2028</th><th>Rekomendasi Target 2028</th><th>Usulan Target 2028</th></tr></thead><tbody>${tableRows||'<tr><td colspan="5">Data belum tersedia.</td></tr>'}</tbody>${DB.mode==='satker'?`<tfoot><tr class="gp"><td></td><td>Total</td><td>${money(sumP)}</td><td>${money(sumR)}</td><td>${money(sumO)}</td></tr></tfoot>`:''}</table></div></div>`;
- root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub" style="margin:0">Lihat histori target dan realisasi 2024–2027 serta input perencanaan target 2028.</p></div><div style="display:flex;gap:8px"><button class="b" onclick="loadDb()">Muat ulang input</button></div></div>
- <div class="hxmode"><span>Tampilan data</span><button class="${DB.mode==='satker'?'on':''}" onclick="setDbMode('satker')">Per Satker</button><button class="${DB.mode==='layanan'?'on':''}" onclick="setDbMode('layanan')">Per Layanan</button></div>
- ${summary}
- ${controls}
- <div class="hxhint">${hDesc()}</div>
- <div id="hres">${table}</div>
- <p class="hxfoot">Klik nama Satker pada tabel untuk membuka rincian layanan dan mengisi data manual 2028.</p>`;
+ root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub">Database histori 2024–2027 dan perencanaan target 2028.</p></div></div>
+ <div class="hxk"><div class="zlc" style="--c:#527FA6"><small>Total Proyeksi 2028</small><b>${money(sumP)}</b></div><div class="zlc" style="--c:#23877B"><small>Total Rekomendasi 2028</small><b>${money(sumR)}</b></div><div class="zlc" style="--c:#A97835"><small>Total Usulan Target 2028</small><b>${money(sumO)}</b></div></div>
+ <div class="hxsummary"><strong>Histori &amp; Usulan Target 2028</strong><span>${DB.ready?'Database input manual terhubung.':'Histori tetap tersedia; database input manual belum terhubung.'} ${safe(DB.status||'')}</span></div>
+ <div class="hdb-toolbar"><div class="hdb-mode"><button class="${DB.mode==='satker'?'on':''}" onclick="setDbMode('satker')">Per Satker</button><button class="${DB.mode==='layanan'?'on':''}" onclick="setDbMode('layanan')">Per Layanan</button></div><input type="search" value="${safe(DB.query)}" placeholder="Cari ${DB.mode==='satker'?'nama Satker':'nama layanan'}…" oninput="DB.query=this.value;renderHist()"><button class="b" onclick="loadDb()">Muat ulang input</button></div>
+ <div class="tbl"><div class="scroll"><table class="pnt hxtab"><thead><tr><th>No</th><th>${title}</th><th>Proyeksi 2028</th><th>Rekomendasi Target 2028</th><th>Usulan Target 2028</th></tr></thead><tbody>${rowsHtml||'<tr><td colspan="5">Data belum tersedia.</td></tr>'}</tbody>${DB.mode==='satker'?`<tfoot><tr class="gp"><td></td><td>Total</td><td>${money(sumP)}</td><td>${money(sumR)}</td><td>${money(sumO)}</td></tr></tfoot>`:''}</table></div></div>
+ <p class="hxfoot">Pilih nama Satker untuk membuka kartu Histori &amp; Usulan Target 2028 serta Rincian Layanan.</p>`;
 }
-
 function setDbMode(mode){DB.mode=mode;renderHist()}
 function serviceRowsFor(r){
  const code=satkerCode(r),historical=rows(r.children),saved=findDetails(DB.recDetail,code),official=findDetails(DB.officialDetail,code);
@@ -4667,22 +4666,42 @@ function openDbDetail(i){
  const q=norm(DB.query),r=getSatkerRows().filter(x=>!q||norm(x.name).includes(q))[i];if(!r)return;DB.detail={row:r,index:i};DB.edits={};showDbDetail();
 }
 function editValue(key,fieldName,value){if(!DB.edits[key])DB.edits[key]={};DB.edits[key][fieldName]=value}
+
+function exportDbDetailExcel(){
+ if(typeof XLSX==='undefined'){notify('Pustaka Excel belum termuat.');return}
+ if(!DB.detail){notify('Buka rincian Satker terlebih dahulu.');return}
+ const services=serviceRowsFor(DB.detail.row),data=[['Kode_Layanan','Nama_Layanan','Volume_Rekomendasi','Nominal_Rekomendasi','Volume_Usulan_Resmi','Nominal_Usulan_Resmi']];
+ services.forEach(x=>{const k=safe(x.kode||x.name),e=DB.edits[k]||{},rv=e.recVolume!==undefined?e.recVolume:(x.recVolume??''),ov=e.officialVolume!==undefined?e.officialVolume:(x.officialVolume??''),on=e.officialNominal!==undefined?e.officialNominal:(x.officialNominal??''),tar=tariffAmount(x.tariff),rn=rv!==''&&nval(rv)!=null&&tar!=null?nval(rv)*tar:'';data.push([x.kode||'',x.name,rv,rn,ov,on])});
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:20},{wch:48},{wch:22},{wch:24},{wch:22},{wch:24}];XLSX.utils.book_append_sheet(wb,ws,'Input Target 2028');XLSX.writeFile(wb,'Input_Target_2028_'+String(satkerCode(DB.detail.row)||'Satker')+'.xlsx');
+}
+function importDbDetailExcel(file){
+ if(typeof XLSX==='undefined'){notify('Pustaka Excel belum termuat.');return}
+ if(!DB.detail){notify('Buka rincian Satker terlebih dahulu.');return}
+ const reader=new FileReader();reader.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],data=XLSX.utils.sheet_to_json(ws,{defval:''});if(!data.length){notify('File Excel tidak berisi data.');return}
+  const byCode=new Map(serviceRowsFor(DB.detail.row).map(x=>[String(x.kode||''),x]));let count=0;data.forEach(row=>{const code=String(row.Kode_Layanan||row.kode_layanan||'');if(!code||!byCode.has(code))return;const k=safe(code),e=DB.edits[k]||(DB.edits[k]={});if(row.Volume_Rekomendasi!=='')e.recVolume=row.Volume_Rekomendasi;if(row.Volume_Usulan_Resmi!=='')e.officialVolume=row.Volume_Usulan_Resmi;if(row.Nominal_Usulan_Resmi!=='')e.officialNominal=row.Nominal_Usulan_Resmi;count++});showDbDetail();notify(count+' baris input berhasil dibaca. Tekan Simpan Perubahan untuk menyimpan ke database.');
+ }catch(err){notify('Gagal membaca Excel: '+err.message)}};reader.readAsArrayBuffer(file);
+}
 function showDbDetail(){
- if(!DB.detail)return;const r=DB.detail.row,code=satkerCode(r),services=serviceRowsFor(r),PY=hPY(),years=[...new Set([...HIST.ty,...HIST.ry])].sort((a,b)=>a-b);
- const historyCols=years.map(y=>(HIST.ty.includes(y)?`<th>Target ${y}</th>`:'')+(HIST.ry.includes(y)?`<th>Realisasi ${y}</th>`:'')).join('');
- const body=services.map((x,i)=>{const k=safe(x.kode||x.name),e=DB.edits[k]||{},rv=e.recVolume!==undefined?e.recVolume:(x.recVolume??''),ov=e.officialVolume!==undefined?e.officialVolume:(x.officialVolume??''),on=e.officialNominal!==undefined?e.officialNominal:(x.officialNominal??''),tariff=tariffAmount(x.tariff),recNom=rv!==''&&nval(rv)!=null&&tariff!=null?nval(rv)*tariff:null;const h=x.history||{},hist=years.map(y=>(HIST.ty.includes(y)?`<td>${h.t&&h.t[y]!=null?money(h.t[y]):'–'}</td>`:'')+(HIST.ry.includes(y)?`<td>${h.r&&h.r[y]!=null?money(h.r[y]):'–'}</td>`:'')).join('');
- return `<tr><td>${i+1}</td><td>${safe(x.name)}${!x.history?'<small class="ptg">Baru Diusulkan 2028</small>':''}<small style="display:block;color:var(--mute)">${safe(field(x.svc,'Satuan_Default','Satuan')||field(x.tariff,'Satuan')||'')}</small></td>${hist}<td>${x.history?money(hCalc(x.history).usul):'–'}</td>
- <td><div class="hdb-stack"><input class="hdb-input" type="number" min="0" step="0.0001" placeholder="Volume" value="${safe(rv)}" oninput="editValue('${k}','recVolume',this.value);this.parentElement.querySelector('small').textContent='Nominal: Rp '+money(this.value!==''&&tariff!=null?(nval(this.value)||0)*tariff:null)"><small>Nominal: Rp ${money(recNom)} · Tarif: ${money(tariff)} </small></div></td>
- <td><div class="hdb-stack"><input class="hdb-input" type="number" min="0" step="0.0001" placeholder="Volume" value="${safe(ov)}" oninput="editValue('${k}','officialVolume',this.value)"><input class="hdb-input official" type="number" min="0" step="1" placeholder="Nominal resmi" value="${safe(on)}" oninput="editValue('${k}','officialNominal',this.value)"><small>Tarif referensi: ${money(tariff)} · nominal resmi tidak dihitung ulang</small></div></td></tr>`;
+ if(!DB.detail)return;
+ const r=DB.detail.row,code=satkerCode(r),services=serviceRowsFor(r),years=[...new Set([...HIST.ty,...HIST.ry])].sort((a,b)=>a-b),latestTarget=HIST.ty.includes(2027)?2027:HIST.ty[HIST.ty.length-1];
+ const chart=hLine(r,hCalc(r));
+ const historyRows=years.map(y=>{const t=r.t&&r.t[y],v=r.r&&r.r[y],p=t>0&&v!=null?v/t*100:null;return `<tr><td>${y}</td><td>${t==null?'–':money(t)}</td><td>${v==null?'–':money(v)}</td><td>${p==null?'–':p.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td></tr>`}).join('')+`<tr class="hdb-2028-row"><td><strong>2028</strong></td><td>–</td><td>–</td><td>–</td></tr>`;
+ const histCard=`<div class="hdb-history-card"><div class="hdb-history-title"><strong>Grafik histori</strong><span>Target · Realisasi · Usulan 2028</span></div><div class="hdb-history-grid"><div class="hdb-history-chart">${chart}<div class="hxlg"><span><i style="background:#527FA6"></i>Target</span><span><i style="background:#23877B"></i>Realisasi</span><span><i style="background:#D6A04D"></i>Usulan 2028</span></div></div><div class="tbl"><div class="scroll"><table class="pnt hdb-history-table"><thead><tr><th>Tahun</th><th>Target</th><th>Realisasi</th><th>Capaian</th></tr></thead><tbody>${historyRows}</tbody></table></div></div></div></div>`;
+ const body=services.map((x,i)=>{
+  const k=safe(x.kode||x.name),e=DB.edits[k]||{},rv=e.recVolume!==undefined?e.recVolume:(x.recVolume??''),ov=e.officialVolume!==undefined?e.officialVolume:(x.officialVolume??''),on=e.officialNominal!==undefined?e.officialNominal:(x.officialNominal??''),tariff=tariffAmount(x.tariff),recNom=rv!==''&&nval(rv)!=null&&tariff!=null?nval(rv)*tariff:null,h=x.history||null,proj=h?hCalc(h).usul:null,target=h&&h.t?h.t[latestTarget]:null;
+  return `<tr><td>${i+1}</td><td class="hdb-service-name">${safe(x.name)}${!x.history?'<small class="ptg">Baru Diusulkan 2028</small>':''}</td><td class="hdb-frozen-target">${target==null?'–':money(target)}</td><td class="hdb-projection">${proj==null?'–':`<strong>${money(proj)}</strong>`}${proj!=null&&target>0?`<small>${((proj-target)/target*100>=0?'+':'')+(((proj-target)/target)*100).toLocaleString('id-ID',{maximumFractionDigits:1})}% dari target 2027</small>`:''}</td>
+  <td><div class="hdb-stack"><input class="hdb-input" type="number" min="0" step="0.0001" placeholder="Volume" value="${safe(rv)}" oninput="editValue('${k}','recVolume',this.value);const n=this.value!==''&&${tariff==null?'null':tariff}!=null?Number(this.value)*${tariff==null?'0':tariff}:null;this.parentElement.querySelector('small').textContent='Nominal: Rp '+money(n)"><small>Nominal: Rp ${money(recNom)} · Tarif Rp ${money(tariff)}</small></div></td>
+  <td><div class="hdb-stack"><input class="hdb-input" type="number" min="0" step="0.0001" placeholder="Volume" value="${safe(ov)}" oninput="editValue('${k}','officialVolume',this.value)"><input class="hdb-input official" type="number" min="0" step="1" placeholder="Nominal resmi" value="${safe(on)}" oninput="editValue('${k}','officialNominal',this.value)"><small>Tarif Rp ${money(tariff)} · nominal resmi mengikuti angka aplikasi Kemenkeu</small></div></td></tr>`;
  }).join('');
  const select=rows(DB.master.layanan).filter(s=>!services.some(x=>String(x.kode)===String(field(s,'Kode_Layanan')))).map(s=>`<option value="${safe(field(s,'Kode_Layanan'))}">${safe(field(s,'Nama_Layanan'))}</option>`).join('');
- const content=`<div class="hdb-detail-head"><h3>Rincian Layanan (${services.length})</h3><label style="font-size:11px;color:var(--mute)">Metode Proyeksi <select class="hdb-select" onchange="setH('m',this.value);showDbDetail()">${projectionMethods()}</select></label></div>
- ${!DB.ready?`<div class="note" style="margin:8px 0">Data histori tetap tersedia dari spreadsheet lama. Database baru belum terhubung, sehingga data input manual belum dapat dimuat atau disimpan. Coba hubungkan kembali sebelum menyimpan.</div>`:''}
- <div style="display:flex;justify-content:flex-end;gap:24px;color:var(--mute);font-size:10.5px;margin:0 6px 6px"><span>Isi Volume Rekomendasi</span><span>Isi Usulan 2028</span></div>
- <div class="hdb-table-wrap"><table class="hdb-table" style="min-width:1120px"><thead><tr><th>No</th><th>Layanan ▲</th>${historyCols}<th>Proyeksi Target 2028<br>(Vs Target 2027)</th><th>Rekomendasi Target 2028</th><th>Usulan Target 2028</th></tr></thead><tbody>${body||'<tr><td colspan="8">Belum ada rincian layanan.</td></tr>'}</tbody></table></div>
+ const content=`<div class="hdb-detail-card"><div class="hdb-detail-head"><h3>Rincian Layanan (${services.length})</h3><label>Metode Proyeksi <select class="hdb-select" onchange="setH('m',this.value);showDbDetail()">${projectionMethods()}</select></label></div>
+ ${!DB.ready?`<div class="note" style="margin:8px 0">Histori tetap tersedia dari spreadsheet lama. Database baru belum terhubung, sehingga input manual belum dapat dimuat atau disimpan.</div>`:''}
+ <div class="hdb-input-guides"><span>Isi Volume Rekomendasi</span><span>Isi Usulan 2028</span></div>
+ <div class="hdb-table-wrap"><table class="hdb-table hdb-detail-table"><thead><tr><th>No</th><th>Layanan</th><th>Target 2027</th><th>Proyeksi 2028</th><th>Volume 2028 / Nominal Rekomendasi</th><th>Usulan Target 2028</th></tr></thead><tbody>${body||'<tr><td colspan="6">Belum ada rincian layanan.</td></tr>'}</tbody></table></div>
  <div class="hdb-new-service"><select id="hdb-add-service" class="hdb-select"><option value="">Pilih layanan dari MASTER LAYANAN…</option>${select}</select><button class="b" onclick="addDbService()">+ Tambah Layanan</button></div>
- <div class="hdb-savebar"><small>Rekomendasi dihitung dari volume × tarif master. Usulan resmi menyimpan volume dan nominal sesuai angka pada aplikasi Kemenkeu. Perubahan hanya tersimpan setelah tombol Simpan ditekan.</small><button class="b g" onclick="saveDbDetail()">Simpan Perubahan</button></div>`;
- $id('rds').textContent='Rincian Layanan · Tahun Anggaran '+DB_YEAR;$id('rdt').textContent=r.name;$id('rdb').innerHTML=content;$id('rd').hidden=false;
+ <div class="hdb-savebar"><small>Rekomendasi dihitung dari volume × tarif master. Usulan resmi menyimpan volume dan nominal sesuai angka pada aplikasi Kemenkeu.</small><button class="b g" onclick="saveDbDetail()">Simpan Perubahan</button></div></div>`;
+ $id('rds').textContent='Histori & Usulan Target 2028 · Rincian Layanan';$id('rdt').textContent=r.name;$id('rdb').innerHTML=histCard+content;$id('rd').hidden=false;
+ const tools=$id('hdetail-tools');if(tools)tools.hidden=false;
 }
 function addDbService(){
  const sel=$id('hdb-add-service');if(!sel||!sel.value||!DB.detail)return;const s=rows(DB.master.layanan).find(x=>String(field(x,'Kode_Layanan'))===String(sel.value));if(!s)return;
