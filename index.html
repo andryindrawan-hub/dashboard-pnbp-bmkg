@@ -4528,11 +4528,11 @@ function rows(x){return Array.isArray(x)?x:[]}
 function parseResponse(x){if(typeof x==='string'){try{return JSON.parse(x)}catch(_){}}return x||{}}
 async function apiGet(action,params={}){
  const u=new URL(DB_API_URL);u.searchParams.set('action',action);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,String(v)));
- const r=await fetch(u.toString(),{method:'GET',cache:'no-store',credentials:'include'});if(!r.ok)throw new Error('HTTP '+r.status);
+ const r=await fetch(u.toString(),{method:'GET',cache:'no-store',credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);
  const j=parseResponse(await r.json());if(j.ok===false||j.success===false)throw new Error(j.message||j.error||'Permintaan database ditolak');return j;
 }
 async function apiPost(action,data){
- const r=await fetch(DB_API_URL,{method:'POST',mode:'cors',credentials:'include',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data})});
+ const r=await fetch(DB_API_URL,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data})});
  if(!r.ok)throw new Error('HTTP '+r.status);const j=parseResponse(await r.json());if(j.ok===false||j.success===false)throw new Error(j.message||j.error||'Penyimpanan ditolak');return j;
 }
 function userIsAdmin(){return true}
@@ -4567,15 +4567,20 @@ function normalizeDb(j){
  DB.officialDetail=rows(resmi.detail||j.detailUsulanResmi||j.officialDetail);
 }
 async function loadDb(){
- DB.loading=true;DB.status='Menghubungkan ke database pusat…';renderHist();
+ // Database baru hanya sumber data input manual 2028. Kegagalan koneksi ke sini
+ // tidak boleh menghentikan tampilan histori 2024–2027 yang berasal dari spreadsheet lama.
+ DB.loading=true;DB.status='Memuat data input manual 2028…';renderHist();
  try{
   const m=await apiGet('getMaster');
   const u=await apiGet('getUsulan',{tahun:DB_YEAR});
   let ur={};try{ur=await apiGet('getUsulanResmi',{tahun:DB_YEAR})}catch(_){}
   normalizeDb({...m,...u,usulanResmi:{usulan:ur.usulan||ur.usulanResmi||[],detail:ur.detail||ur.detailUsulanResmi||[]}});
-  DB.ready=true;DB.loading=false;DB.status='Database pusat terhubung.';
-  renderHist();
- }catch(e){DB.loading=false;DB.ready=false;DB.status='Gagal membaca database pusat: '+e.message;renderHist()}
+  DB.ready=true;DB.loading=false;DB.status='Data input manual 2028 berhasil dimuat dari database baru.';
+ }catch(e){
+  DB.loading=false;DB.ready=false;
+  DB.status='Database input manual 2028 belum terhubung ('+e.message+'). Histori tetap ditampilkan dari spreadsheet lama.';
+ }
+ renderHist();
 }
 function projectionMethods(){return Object.entries(H_MNAME).map(([k,v])=>`<option value="${k}"${k===hMeth?' selected':''}>${safe(v)}</option>`).join('')}
 function projectionFor(r){return hCalc(r).usul}
@@ -4591,11 +4596,13 @@ function totalsForSatker(r){
 }
 function renderHist(){
  const root=$id('v');if(!root)return;
- if(!DB.ready){
-  root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub">Database perencanaan PNBP BMKG · akses langsung tanpa login</p></div></div><div class="note">${safe(DB.status||'Menyiapkan database…')}</div><button class="b g" onclick="loadDb()">Coba hubungkan kembali</button>`;
+ // HIST selalu berasal dari spreadsheet historis lama (sheet LAPORAN LOOKER kolom AL:AU).
+ // Database baru hanya menambahkan nilai input manual; tidak menjadi prasyarat untuk render.
+ const allSatkers=getSatkerRows(),q=norm(DB.query),list=DB.mode==='layanan'?allSatkers:allSatkers.filter(r=>!q||norm(r.name).includes(q));
+ if(!allSatkers.length){
+  root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub">Histori target dan realisasi 2024–2027 dibaca dari spreadsheet lama.</p></div></div><div class="note">Data histori dari spreadsheet lama belum berhasil dimuat. Periksa koneksi data historis, lalu muat ulang dashboard.</div><button class="b g" onclick="location.reload()">Muat ulang data historis</button><p class="hdb-status">${safe(DB.status||'Database input manual belum diperiksa.')}</p>`;
   return;
  }
- const allSatkers=getSatkerRows(),q=norm(DB.query),list=DB.mode==='layanan'?allSatkers:allSatkers.filter(r=>!q||norm(r.name).includes(q));
  const sumP=allSatkers.reduce((a,r)=>a+projectionFor(r),0),sumR=allSatkers.reduce((a,r)=>a+(totalsForSatker(r).recTotal||0),0),sumO=allSatkers.reduce((a,r)=>a+(totalsForSatker(r).offTotal||0),0);
  let rowsHtml='',tableTitle='Nama Satker';
  if(DB.mode==='layanan'){
@@ -4608,7 +4615,7 @@ function renderHist(){
  }
  root.innerHTML=`<div class="top"><div><h2>Histori &amp; Proyeksi Target 2028</h2><p class="sub">Proyeksi dihitung dari histori; rekomendasi dan usulan resmi dicatat terpisah.</p></div></div>
  <div class="hdb-summary"><div><small>Total Proyeksi 2028</small><b>${money(sumP)}</b></div><div><small>Total Rekomendasi 2028</small><b>${money(sumR)}</b></div><div><small>Total Usulan Resmi 2028</small><b>${money(sumO)}</b></div></div>
- <div class="hdb-toolbar"><div class="hdb-mode"><button class="${DB.mode==='satker'?'on':''}" onclick="setDbMode('satker')">Per Satker</button><button class="${DB.mode==='layanan'?'on':''}" onclick="setDbMode('layanan')">Per Layanan</button></div><input type="search" value="${safe(DB.query)}" placeholder="Cari ${DB.mode==='satker'?'nama Satker':'nama layanan'}…" oninput="DB.query=this.value;renderHist()"><button class="b" onclick="loadDb()">Muat ulang database</button></div>
+ <div class="note" style="margin:10px 0">Histori target dan realisasi 2024–2027: spreadsheet lama. Input Rekomendasi dan Usulan Target 2028: database baru. ${DB.ready?'Data input manual terhubung.':safe(DB.status||'Data input manual belum terhubung; histori tetap tersedia.')} <button class="b" style="margin-left:8px" onclick="loadDb()">Muat ulang data input</button></div><div class="hdb-toolbar"><div class="hdb-mode"><button class="${DB.mode==='satker'?'on':''}" onclick="setDbMode('satker')">Per Satker</button><button class="${DB.mode==='layanan'?'on':''}" onclick="setDbMode('layanan')">Per Layanan</button></div><input type="search" value="${safe(DB.query)}" placeholder="Cari ${DB.mode==='satker'?'nama Satker':'nama layanan'}…" oninput="DB.query=this.value;renderHist()"><button class="b" onclick="loadDb()">Muat ulang input manual</button></div>
  <div class="hdb-table-wrap"><table class="hdb-table"><thead><tr><th>No</th><th>${tableTitle}</th><th>Proyeksi 2028</th><th>Rekomendasi Target 2028</th><th>Usulan Target 2028</th></tr></thead><tbody>${rowsHtml||'<tr><td colspan="5">Data Satker belum tersedia.</td></tr>'}</tbody>${DB.mode==='satker'?`<tfoot><tr class="hdb-total"><td></td><td>Total</td><td>${money(sumP)}</td><td>${money(sumR)}</td><td>${money(sumO)}</td></tr></tfoot>`:''}</table></div><p class="hdb-status">${safe(DB.status)}</p>`;
 }
 function setDbMode(mode){DB.mode=mode;renderHist()}
@@ -4633,6 +4640,7 @@ function showDbDetail(){
  }).join('');
  const select=rows(DB.master.layanan).filter(s=>!services.some(x=>String(x.kode)===String(field(s,'Kode_Layanan')))).map(s=>`<option value="${safe(field(s,'Kode_Layanan'))}">${safe(field(s,'Nama_Layanan'))}</option>`).join('');
  const content=`<div class="hdb-detail-head"><h3>Rincian Layanan (${services.length})</h3><label style="font-size:11px;color:var(--mute)">Metode Proyeksi <select class="hdb-select" onchange="setH('m',this.value);showDbDetail()">${projectionMethods()}</select></label></div>
+ ${!DB.ready?`<div class="note" style="margin:8px 0">Data histori tetap tersedia dari spreadsheet lama. Database baru belum terhubung, sehingga data input manual belum dapat dimuat atau disimpan. Coba hubungkan kembali sebelum menyimpan.</div>`:''}
  <div style="display:flex;justify-content:flex-end;gap:24px;color:var(--mute);font-size:10.5px;margin:0 6px 6px"><span>Isi Volume Rekomendasi</span><span>Isi Usulan 2028</span></div>
  <div class="hdb-table-wrap"><table class="hdb-table" style="min-width:1120px"><thead><tr><th>No</th><th>Layanan ▲</th>${historyCols}<th>Proyeksi Target 2028<br>(Vs Target 2027)</th><th>Rekomendasi Target 2028</th><th>Usulan Target 2028</th></tr></thead><tbody>${body||'<tr><td colspan="8">Belum ada rincian layanan.</td></tr>'}</tbody></table></div>
  <div class="hdb-new-service"><select id="hdb-add-service" class="hdb-select"><option value="">Pilih layanan dari MASTER LAYANAN…</option>${select}</select><button class="b" onclick="addDbService()">+ Tambah Layanan</button></div>
