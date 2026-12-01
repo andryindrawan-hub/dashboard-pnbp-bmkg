@@ -4569,13 +4569,26 @@ async function pnbpLoadDatabase(){
 }
 function pnbpBuildGroups(store,master,usulan){
  const satkerRows=pnbpRows(master.satker),serviceRows=pnbpRows(master.layanan),tarifRows=pnbpRows(master.tarif);
- const satkerMap=new Map();satkerRows.forEach(x=>{const k=pnbpNorm(x.Nama_Satker);if(k){if(satkerMap.has(k))throw new Error('Nama satker duplikat pada MASTER_SATKER: '+x.Nama_Satker);satkerMap.set(k,x)}});
+ const satkerMap=new Map(),satkerCodeMap=new Map();
+ satkerRows.forEach(x=>{
+  const nameKey=pnbpNorm(x.Nama_Satker),codeKey=String(x.Kode_Satker==null?'':x.Kode_Satker).trim();
+  if(nameKey){if(satkerMap.has(nameKey))throw new Error('Nama satker duplikat pada MASTER_SATKER: '+x.Nama_Satker);satkerMap.set(nameKey,x)}
+  if(codeKey){if(satkerCodeMap.has(codeKey))throw new Error('Kode satker duplikat pada MASTER_SATKER: '+codeKey);satkerCodeMap.set(codeKey,x)}
+ });
  const serviceMap=new Map();serviceRows.forEach(x=>{const k=pnbpNorm(x.Nama_Layanan);if(k&&!serviceMap.has(k))serviceMap.set(k,x)});
  const tariffMap=new Map();tarifRows.forEach(x=>{const k=String(x.Kode_Layanan||'');if(k&&!tariffMap.has(k))tariffMap.set(k,x)});
  const groups=new Map();
  const ensure=(satkerName,province)=>{
-  const m=satkerMap.get(pnbpNorm(satkerName));
-  if(!m||!String(m.Kode_Satker||'').trim())throw new Error('Satker "'+satkerName+'" belum terdaftar lengkap pada MASTER_SATKER. Isi Kode_Satker dan Nama_Satker terlebih dahulu.');
+  const raw=String(satkerName==null?'':satkerName).trim(),key=pnbpNorm(raw);
+  // Sumber input dashboard kadang mengirim label gabungan: "052857 STASIUN METEOROLOGI TUBAN".
+  // Cari nama utuh terlebih dahulu, lalu coba identifikasi dengan kode satker di awal label.
+  let m=satkerMap.get(key);
+  if(!m){
+   const codeMatch=raw.match(/^(\d{6})(?:\s+|[-–—:|]+)(.*)$/);
+   if(codeMatch)m=satkerCodeMap.get(codeMatch[1]);
+   if(!m&&codeMatch&&codeMatch[2])m=satkerMap.get(pnbpNorm(codeMatch[2]));
+  }
+  if(!m||!String(m.Kode_Satker||'').trim()||!String(m.Nama_Satker||'').trim())throw new Error('Satker "'+satkerName+'" belum cocok dengan Kode_Satker dan Nama_Satker pada MASTER_SATKER. Periksa label satker atau data master.');
   const code=String(m.Kode_Satker).trim();if(!groups.has(code))groups.set(code,{kodeSatker:code,namaSatker:String(m.Nama_Satker),picTerakhir:'Belum diidentifikasi',province:String(m.Provinsi||province||''),rec:new Map(),off:new Map()});return groups.get(code);
  };
  const setValue=(group,serviceName,kind,value)=>{
