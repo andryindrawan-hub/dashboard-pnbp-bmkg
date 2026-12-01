@@ -4518,7 +4518,8 @@ function pnbpSetTariffMaster(rows){
 }
 function pnbpMakeStore(master,usulan){
  const out={};
- const satkerByCode=new Map(pnbpRows(master.satker).map(x=>[String(x.Kode_Satker||''),x]));
+ const normCode=v=>String(v==null?'':v).replace(/\D/g,'').padStart(6,'0');
+ const satkerByCode=new Map(pnbpRows(master.satker).map(x=>[normCode(x.Kode_Satker),x]));
  const satkerByName=new Map(pnbpRows(master.satker).map(x=>[pnbpNorm(x.Nama_Satker),x]));
  const setPair=(mode,satkerName,serviceName,province,rec,off)=>{
   const key=hManualKey(mode,mode==='satker'?satkerName:serviceName,mode==='satker'?serviceName:satkerName,province||'');
@@ -4528,7 +4529,7 @@ function pnbpMakeStore(master,usulan){
  const recDetails=pnbpRows(usulan.detailRekomendasi),offDetails=pnbpRows(usulan.detailResmi);
  const byKey=new Map();
  const add=(d,type)=>{
-  const sk=String(d.Kode_Satker||''),sr=satkerByCode.get(sk),satkerName=String(d.Nama_Satker||(sr&&sr.Nama_Satker)||''),serviceName=String(d.Nama_Layanan||'');
+  const sk=normCode(d.Kode_Satker),sr=satkerByCode.get(sk),satkerName=String(d.Nama_Satker||(sr&&sr.Nama_Satker)||''),serviceName=String(d.Nama_Layanan||'');
   if(!satkerName||!serviceName)return;
   const province=String((sr&&sr.Provinsi)||'');const k=[pnbpNorm(satkerName),pnbpNorm(serviceName),pnbpNorm(province)].join('|');
   if(!byKey.has(k))byKey.set(k,{satkerName,serviceName,province,rec:null,off:null});
@@ -4539,9 +4540,8 @@ function pnbpMakeStore(master,usulan){
  return out;
 }
 function pnbpMergeStore(remote,local){
- const merged=Object.assign({},remote||{});
- Object.entries(local||{}).forEach(([k,v])=>{merged[k]=v});
- return merged;
+ // Database pusat adalah sumber utama; cache browser hanya mengisi key yang belum ada di server.
+ return Object.assign({},local||{},remote||{});
 }
 function pnbpRefreshDashboard(){
  try{const wasOpen=$('rd')&&!$('rd').hidden,idx=H_MANUAL_CONTEXT?H_MANUAL_CONTEXT.activeIndex:null;
@@ -4571,7 +4571,7 @@ function pnbpBuildGroups(store,master,usulan){
  const satkerRows=pnbpRows(master.satker),serviceRows=pnbpRows(master.layanan),tarifRows=pnbpRows(master.tarif);
  const satkerMap=new Map(),satkerCodeMap=new Map();
  satkerRows.forEach(x=>{
-  const nameKey=pnbpNorm(x.Nama_Satker),codeKey=String(x.Kode_Satker==null?'':x.Kode_Satker).trim();
+  const nameKey=pnbpNorm(x.Nama_Satker),codeKey=String(x.Kode_Satker==null?'':x.Kode_Satker).replace(/\D/g,'').padStart(6,'0');
   if(nameKey){if(satkerMap.has(nameKey))throw new Error('Nama satker duplikat pada MASTER_SATKER: '+x.Nama_Satker);satkerMap.set(nameKey,x)}
   if(codeKey){if(satkerCodeMap.has(codeKey))throw new Error('Kode satker duplikat pada MASTER_SATKER: '+codeKey);satkerCodeMap.set(codeKey,x)}
  });
@@ -4589,7 +4589,7 @@ function pnbpBuildGroups(store,master,usulan){
    if(!m&&codeMatch&&codeMatch[2])m=satkerMap.get(pnbpNorm(codeMatch[2]));
   }
   if(!m||!String(m.Kode_Satker||'').trim()||!String(m.Nama_Satker||'').trim())throw new Error('Satker "'+satkerName+'" belum cocok dengan Kode_Satker dan Nama_Satker pada MASTER_SATKER. Periksa label satker atau data master.');
-  const code=String(m.Kode_Satker).trim();if(!groups.has(code))groups.set(code,{kodeSatker:code,namaSatker:String(m.Nama_Satker),picTerakhir:'Belum diidentifikasi',province:String(m.Provinsi||province||''),rec:new Map(),off:new Map()});return groups.get(code);
+  const code=String(m.Kode_Satker).replace(/\D/g,'').padStart(6,'0');if(!groups.has(code))groups.set(code,{kodeSatker:code,namaSatker:String(m.Nama_Satker),picTerakhir:'Belum diidentifikasi',province:String(m.Provinsi||province||''),rec:new Map(),off:new Map()});return groups.get(code);
  };
  const setValue=(group,serviceName,kind,value)=>{
   const svc=serviceMap.get(pnbpNorm(serviceName));
@@ -4605,7 +4605,7 @@ function pnbpBuildGroups(store,master,usulan){
  // Pertahankan grup yang sudah ada di database, termasuk ketika seluruh rincian sengaja dikosongkan.
  const oldRec=new Map(pnbpRows(usulan.rekomendasi).map(x=>[String(x.Kode_Satker||''),x]));
  const oldOff=new Map(pnbpRows(usulan.resmi).map(x=>[String(x.Kode_Satker||''),x]));
- [...new Set([...oldRec.keys(),...oldOff.keys()])].forEach(code=>{const row=oldRec.get(code)||oldOff.get(code);const sr=satkerRows.find(x=>String(x.Kode_Satker||'')===code);if(sr)ensure(sr.Nama_Satker,sr.Provinsi);});
+ [...new Set([...oldRec.keys(),...oldOff.keys()])].forEach(code=>{const row=oldRec.get(code)||oldOff.get(code);const sr=satkerRows.find(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===code);if(sr)ensure(sr.Nama_Satker,sr.Provinsi);});
  Object.entries(store||{}).forEach(([storageKey,value])=>{
   let outer;try{outer=JSON.parse(storageKey)}catch(_){return}
   if(!Array.isArray(outer)||outer.length!==2||!['volume2028','recNominal2028','officialVolume2028'].includes(outer[0]))return;
@@ -4628,19 +4628,20 @@ async function pnbpSaveStore(store){
  if(!PNBP_DB.ready||!PNBP_DB.master||!PNBP_DB.usulan)throw new Error('Database pusat belum berhasil dibaca. Muat ulang dashboard terlebih dahulu.');
  if(!pnbpRows(PNBP_DB.master.satker).length)throw new Error('Sheet MASTER_SATKER masih kosong. Isi Kode_Satker, Nama_Satker, dan Provinsi sebelum menyimpan.');
  if(!pnbpRows(PNBP_DB.master.layanan).length)throw new Error('MASTER_LAYANAN belum berisi data.');
- const groups=pnbpBuildGroups(store,PNBP_DB.master,PNBP_DB.usulan);let done=0;
+ const groups=pnbpBuildGroups(store,PNBP_DB.master,PNBP_DB.usulan),items=[];
  for(const g of groups.values()){
-  const oldRec=pnbpRows(PNBP_DB.usulan.rekomendasi).some(x=>String(x.Kode_Satker)===g.kodeSatker);
-  const oldOff=pnbpRows(PNBP_DB.usulan.resmi).some(x=>String(x.Kode_Satker)===g.kodeSatker);
-  if(g.rec.size||oldRec)await pnbpPost({action:'saveRecommendation',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.rec.values()]});
-  if(g.off.size||oldOff)await pnbpPost({action:'saveOfficial',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.off.values()]});
-  done++;
+  const oldRec=pnbpRows(PNBP_DB.usulan.rekomendasi).some(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===g.kodeSatker);
+  const oldOff=pnbpRows(PNBP_DB.usulan.resmi).some(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===g.kodeSatker);
+  if(g.rec.size||oldRec)items.push({action:'saveRecommendation',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.rec.values()]});
+  if(g.off.size||oldOff)items.push({action:'saveOfficial',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.off.values()]});
  }
- // Baca ulang agar dashboard menggunakan hasil yang benar-benar tersimpan di spreadsheet.
+ if(items.length)await pnbpPost({action:'saveBatch',items});
+ // Tarik ulang hasil server; jangan gunakan cache lokal untuk menimpa hasil terbaru.
  const fresh=await pnbpGet('getAllUsulan',{tahun:PNBP_DB_YEAR});PNBP_DB.usulan=fresh;
  const remote=pnbpMakeStore(PNBP_DB.master,fresh);hManualWrite(remote);
- return {jumlahSatker:done};
+ return {jumlahSatker:groups.size,jumlahPaket:items.length};
 }
+
 async function saveHistManual(){
  if(!H_MANUAL_CONTEXT)return;
  const data=hReadDraftValues()||hManualRead();
