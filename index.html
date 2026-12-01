@@ -4486,7 +4486,7 @@ tcDom();
    Sumber histori/realisasi lama tetap tidak diubah.
    Isi URL Web App Apps Script pada konstanta di bawah.
    ================================================================ */
-const PNBP_DB_API_URL = 'https://script.google.com/macros/s/AKfycbw3QCCFnNj9EZElN8xi96Jss0Pn7olDJmzEjwRSP-yUQIV2ASJeSuagRT5j9Yn6wbu7/exec';
+const PNBP_DB_API_URL = 'https://script.google.com/macros/s/AKfycbynvgMEc8lQ9kGyFZ3w8-9dDpQNIzGtaPX8ARaWn98BIsZilCcBir1H1pq_DzPoRltIaw/exec';
 const PNBP_DB_YEAR = 2028;
 let PNBP_DB = { ready:false, loading:false, master:null, usulan:null, status:'Belum terhubung ke database pusat.' };
 
@@ -4599,8 +4599,14 @@ function pnbpBuildGroups(store,master,usulan){
   const target=kind.startsWith('official')?group.off:group.rec;
   if(!target.has(code))target.set(code,{kodeLayanan:code,namaLayanan:String(svc.Nama_Layanan),idTarif:String(tariff.ID_Tarif||''),volume:0,tarif:Number(tariff.Tarif)||0,nominal:undefined});
   const d=target.get(code);
-  if(kind==='volume2028'||kind==='officialVolume2028')d.volume=Number(value)||0;
-  else d.nominal=Number(value)||0;
+  const n=Number(value)||0, rate=Number(d.tarif)||0;
+  if(kind==='volume2028'||kind==='officialVolume2028'){
+   d.volume=n;
+   d.nominal=n*rate;
+  }else{
+   d.nominal=n;
+   d.volume=rate>0?n/rate:0;
+  }
  };
  // Pertahankan grup yang sudah ada di database, termasuk ketika seluruh rincian sengaja dikosongkan.
  const oldRec=new Map(pnbpRows(usulan.rekomendasi).map(x=>[String(x.Kode_Satker||''),x]));
