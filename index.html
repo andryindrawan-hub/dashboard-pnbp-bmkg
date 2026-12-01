@@ -4642,9 +4642,10 @@ async function pnbpSaveStore(store){
   if(g.off.size||oldOff)items.push({action:'saveOfficial',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.off.values()]});
  }
  if(items.length)await pnbpPost({action:'saveBatch',items});
- // Tarik ulang hasil server; jangan gunakan cache lokal untuk menimpa hasil terbaru.
- const fresh=await pnbpGet('getAllUsulan',{tahun:PNBP_DB_YEAR});PNBP_DB.usulan=fresh;
- const remote=pnbpMakeStore(PNBP_DB.master,fresh);hManualWrite(remote);
+ // Jangan membaca ulang seluruh database setelah menyimpan. Selain menambah waktu,
+ // pembacaan ulang dapat mengganti cache input yang sedang tampil di dashboard.
+ // Pertahankan seluruh nilai input lokal; server sudah mengonfirmasi batch tersimpan.
+ hManualWrite(store||{});
  return {jumlahSatker:groups.size,jumlahPaket:items.length};
 }
 
