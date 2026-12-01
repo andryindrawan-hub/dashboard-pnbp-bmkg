@@ -4540,8 +4540,9 @@ function pnbpMakeStore(master,usulan){
  return out;
 }
 function pnbpMergeStore(remote,local){
- // Database pusat adalah sumber utama; cache browser hanya mengisi key yang belum ada di server.
- return Object.assign({},local||{},remote||{});
+ // Data tersimpan di database pusat adalah satu-satunya sumber untuk isian lintas perangkat.
+ // Draft lokal tidak boleh menimpa atau menambahkan data pada tampilan resmi.
+ return Object.assign({},remote||{});
 }
 function pnbpRefreshDashboard(){
  try{const wasOpen=$('rd')&&!$('rd').hidden,idx=H_MANUAL_CONTEXT?H_MANUAL_CONTEXT.activeIndex:null;
@@ -4559,9 +4560,10 @@ async function pnbpLoadDatabase(){
   ]);
   PNBP_DB.master=master;PNBP_DB.usulan=usulan;
   pnbpSetTariffMaster(master.tarif);
-  const remote=pnbpMakeStore(master,usulan),local=hManualRead();
-  const merged=pnbpMergeStore(remote,local);
-  hManualWrite(merged);
+  const remote=pnbpMakeStore(master,usulan);
+  // Saat dashboard dibuka di perangkat mana pun, tampilkan hanya data dari spreadsheet pusat.
+  // Cache lokal lama dibuang dari store aktif agar tidak mencampur data antarperangkat.
+  hManualWrite(remote);
   PNBP_DB.ready=true;PNBP_DB.loading=false;PNBP_DB.status='Database pusat terhubung. Tarif: '+pnbpRows(master.tarif).length+'; layanan: '+pnbpRows(master.layanan).length+'; satker master: '+pnbpRows(master.satker).length+'.';
   pnbpRefreshDashboard();
   if(typeof notify==='function')notify('Database pusat berhasil dibaca.');
@@ -4642,10 +4644,12 @@ async function pnbpSaveStore(store){
   if(g.off.size||oldOff)items.push({action:'saveOfficial',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.off.values()]});
  }
  if(items.length)await pnbpPost({action:'saveBatch',items});
- // Jangan membaca ulang seluruh database setelah menyimpan. Selain menambah waktu,
- // pembacaan ulang dapat mengganti cache input yang sedang tampil di dashboard.
- // Pertahankan seluruh nilai input lokal; server sudah mengonfirmasi batch tersimpan.
- hManualWrite(store||{});
+ // Ambil ulang hasil tersimpan dari database pusat agar store aktif identik di semua perangkat.
+ // Hanya satu pembacaan usulan setelah satu batch POST, bukan membaca ulang seluruh master.
+ const fresh=await pnbpGet('getAllUsulan',{tahun:PNBP_DB_YEAR});
+ PNBP_DB.usulan=fresh;
+ const synced=pnbpMakeStore(PNBP_DB.master,fresh);
+ hManualWrite(synced);
  return {jumlahSatker:groups.size,jumlahPaket:items.length};
 }
 
@@ -4661,7 +4665,7 @@ async function saveHistManual(){
  hManualSetStatus('Menyimpan rekomendasi dan usulan resmi ke database pusat…');
  try{
   const result=await pnbpSaveStore(data);
-  hManualSetStatus('Berhasil tersimpan ke database pusat. '+result.jumlahSatker+' satker diproses.');
+  hManualSetStatus('Berhasil tersimpan dan tersinkron ke database pusat. '+result.jumlahSatker+' satker diproses.');
   pnbpRefreshDashboard();
   notify('Rekomendasi dan usulan resmi berhasil disimpan ke database pusat.');
  }catch(e){console.error(e);hManualSetStatus('Gagal menyimpan: '+e.message);notify('Gagal menyimpan ke database pusat: '+e.message)}
