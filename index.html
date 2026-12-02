@@ -4489,6 +4489,10 @@ tcDom();
 const PNBP_DB_API_URL = 'https://script.google.com/macros/s/AKfycbynvgMEc8lQ9kGyFZ3w8-9dDpQNIzGtaPX8ARaWn98BIsZilCcBir1H1pq_DzPoRltIaw/exec';
 const PNBP_DB_YEAR = 2028;
 let PNBP_DB = { ready:false, loading:false, master:null, usulan:null, status:'Belum terhubung ke database pusat.' };
+let PNBP_MANUAL_STORE = {};
+// Isian aktif hanya berada di memori selama sesi; data permanen selalu dibaca dari spreadsheet pusat.
+hManualRead = function(){ return Object.assign({},PNBP_MANUAL_STORE||{}); };
+hManualWrite = function(data){ PNBP_MANUAL_STORE = data && typeof data==='object' && !Array.isArray(data) ? Object.assign({},data) : {}; return true; };
 
 function pnbpNorm(v){return String(v==null?'':v).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\u00A0/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('id-ID')}
 function pnbpRows(x){return Array.isArray(x)?x:[]}
@@ -4530,7 +4534,7 @@ function pnbpMakeStore(master,usulan){
  const byKey=new Map();
  const add=(d,type)=>{
   const sk=normCode(d.Kode_Satker),sr=satkerByCode.get(sk),satkerName=String(d.Nama_Satker||(sr&&sr.Nama_Satker)||''),serviceName=String(d.Nama_Layanan||'');
-  if(!satkerName||!serviceName)return;
+  if(!satkerName||!serviceName||!inScope(satkerName,serviceName))return;
   const province=String((sr&&sr.Provinsi)||'');const k=[pnbpNorm(satkerName),pnbpNorm(serviceName),pnbpNorm(province)].join('|');
   if(!byKey.has(k))byKey.set(k,{satkerName,serviceName,province,rec:null,off:null});
   byKey.get(k)[type]=d;
@@ -4567,10 +4571,11 @@ async function pnbpLoadDatabase(){
   PNBP_DB.ready=true;PNBP_DB.loading=false;PNBP_DB.status='Database pusat terhubung. Tarif: '+pnbpRows(master.tarif).length+'; layanan: '+pnbpRows(master.layanan).length+'; satker master: '+pnbpRows(master.satker).length+'.';
   pnbpRefreshDashboard();
   if(typeof notify==='function')notify('Database pusat berhasil dibaca.');
- }catch(e){PNBP_DB.loading=false;PNBP_DB.ready=false;PNBP_DB.status='Gagal membaca database pusat: '+e.message;console.error(e);if(typeof notify==='function')notify(PNBP_DB.status)}
+ }catch(e){PNBP_DB.loading=false;PNBP_DB.ready=false;hManualWrite({});PNBP_DB.status='Gagal membaca database pusat: '+e.message;console.error(e);pnbpRefreshDashboard();if(typeof notify==='function')notify(PNBP_DB.status)}
 }
-function pnbpBuildGroups(store,master,usulan){
+function pnbpBuildGroups(store,master,usulan,context=H_MANUAL_CONTEXT){
  const satkerRows=pnbpRows(master.satker),serviceRows=pnbpRows(master.layanan),tarifRows=pnbpRows(master.tarif);
+ const normCode=v=>String(v==null?'':v).replace(/\D/g,'').padStart(6,'0');
  const satkerMap=new Map(),satkerCodeMap=new Map();
  satkerRows.forEach(x=>{
   const nameKey=pnbpNorm(x.Nama_Satker),codeKey=String(x.Kode_Satker==null?'':x.Kode_Satker).replace(/\D/g,'').padStart(6,'0');
@@ -4580,6 +4585,21 @@ function pnbpBuildGroups(store,master,usulan){
  const serviceMap=new Map();serviceRows.forEach(x=>{const k=pnbpNorm(x.Nama_Layanan);if(k&&!serviceMap.has(k))serviceMap.set(k,x)});
  const tariffMap=new Map();tarifRows.forEach(x=>{const k=String(x.Kode_Layanan||'');if(k&&!tariffMap.has(k))tariffMap.set(k,x)});
  const groups=new Map();
+ // Simpan hanya ruang lingkup yang sedang dibuka operator: satu Satker atau satu layanan.
+ const resolveSatker = name => {
+  const raw=String(name==null?'':name).trim();let m=satkerMap.get(pnbpNorm(raw));
+  if(!m){const cm=raw.match(/^(\d{6})(?:\s+|[-–—:|]+)(.*)$/);if(cm)m=satkerCodeMap.get(cm[1])||satkerMap.get(pnbpNorm(cm[2]));}
+  return m||null;
+ };
+ const scopeCodes = context ? new Set((context.mode==='satker' ? [context.parent] : (context.children||[]).map(x=>x.name))
+  .map(name=>resolveSatker(name)).filter(Boolean).map(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0'))) : null;
+ if(context&&scopeCodes&&scopeCodes.size===0)throw new Error('Satker pada tampilan aktif tidak cocok dengan MASTER_SATKER.');
+ const scopeService = context && context.mode==='layanan' ? pnbpNorm(context.parent) : '';
+ const inScope = (satkerName,serviceName) => {
+  const sr=resolveSatker(satkerName);
+  const code=sr?String(sr.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0'):'';
+  return (!scopeCodes || scopeCodes.has(code)) && (!scopeService || pnbpNorm(serviceName)===scopeService);
+ };
  const ensure=(satkerName,province)=>{
   const raw=String(satkerName==null?'':satkerName).trim(),key=pnbpNorm(raw);
   // Sumber input dashboard kadang mengirim label gabungan: "052857 STASIUN METEOROLOGI TUBAN".
@@ -4613,7 +4633,10 @@ function pnbpBuildGroups(store,master,usulan){
  // Pertahankan grup yang sudah ada di database, termasuk ketika seluruh rincian sengaja dikosongkan.
  const oldRec=new Map(pnbpRows(usulan.rekomendasi).map(x=>[String(x.Kode_Satker||''),x]));
  const oldOff=new Map(pnbpRows(usulan.resmi).map(x=>[String(x.Kode_Satker||''),x]));
- [...new Set([...oldRec.keys(),...oldOff.keys()])].forEach(code=>{const row=oldRec.get(code)||oldOff.get(code);const sr=satkerRows.find(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===code);if(sr)ensure(sr.Nama_Satker,sr.Provinsi);});
+ [...new Set([...oldRec.keys(),...oldOff.keys()])].forEach(code=>{if(scopeCodes&&!scopeCodes.has(normCode(code)))return;const sr=satkerRows.find(x=>normCode(x.Kode_Satker)===normCode(code));if(sr)ensure(sr.Nama_Satker,sr.Provinsi);});
+ // Pastikan konteks aktif tetap diproses meskipun belum memiliki record di database.
+ if(context&&context.mode==='satker')ensure(context.parent,context.parentProvince||'');
+ if(context&&context.mode==='layanan')(context.children||[]).forEach(x=>ensure(x.name,x.province||''));
  Object.entries(store||{}).forEach(([storageKey,value])=>{
   let outer;try{outer=JSON.parse(storageKey)}catch(_){return}
   if(!Array.isArray(outer)||outer.length!==2||!['volume2028','recNominal2028','officialVolume2028'].includes(outer[0]))return;
@@ -4621,6 +4644,7 @@ function pnbpBuildGroups(store,master,usulan){
   if(!Array.isArray(inner)||inner.length<4)return;
   const [mode,a,b,province]=inner;let satkerName,serviceName;
   if(mode==='satker'){satkerName=a;serviceName=b}else if(mode==='layanan'){serviceName=a;satkerName=b}else return;
+  if(!inScope(satkerName,serviceName))return;
   const g=ensure(satkerName,province);setValue(g,serviceName,outer[0],value);
  });
  // Nominal usulan resmi memakai key rincian langsung (tanpa awalan).
@@ -4628,6 +4652,7 @@ function pnbpBuildGroups(store,master,usulan){
   let inner;try{inner=JSON.parse(storageKey)}catch(_){return}
   if(!Array.isArray(inner)||inner.length!==4||!['satker','layanan'].includes(inner[0]))return;
   const [mode,a,b,province]=inner;const satkerName=mode==='satker'?a:b,serviceName=mode==='satker'?b:a;
+  if(!inScope(satkerName,serviceName))return;
   const g=ensure(satkerName,province);setValue(g,serviceName,'officialNominal2028',value);
  });
  return groups;
@@ -4636,14 +4661,14 @@ async function pnbpSaveStore(store){
  if(!PNBP_DB.ready||!PNBP_DB.master||!PNBP_DB.usulan)throw new Error('Database pusat belum berhasil dibaca. Muat ulang dashboard terlebih dahulu.');
  if(!pnbpRows(PNBP_DB.master.satker).length)throw new Error('Sheet MASTER_SATKER masih kosong. Isi Kode_Satker, Nama_Satker, dan Provinsi sebelum menyimpan.');
  if(!pnbpRows(PNBP_DB.master.layanan).length)throw new Error('MASTER_LAYANAN belum berisi data.');
- const groups=pnbpBuildGroups(store,PNBP_DB.master,PNBP_DB.usulan),items=[];
+ const groups=pnbpBuildGroups(store,PNBP_DB.master,PNBP_DB.usulan,H_MANUAL_CONTEXT),items=[];
  for(const g of groups.values()){
   const oldRec=pnbpRows(PNBP_DB.usulan.rekomendasi).some(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===g.kodeSatker);
   const oldOff=pnbpRows(PNBP_DB.usulan.resmi).some(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===g.kodeSatker);
   if(g.rec.size||oldRec)items.push({action:'saveRecommendation',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.rec.values()]});
   if(g.off.size||oldOff)items.push({action:'saveOfficial',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.off.values()]});
  }
- if(items.length)await pnbpPost({action:'saveBatch',items});
+ for(let i=0;i<items.length;i+=20){await pnbpPost({action:'saveBatch',items:items.slice(i,i+20)});}
  // Ambil ulang hasil tersimpan dari database pusat agar store aktif identik di semua perangkat.
  // Hanya satu pembacaan usulan setelah satu batch POST, bukan membaca ulang seluruh master.
  const fresh=await pnbpGet('getAllUsulan',{tahun:PNBP_DB_YEAR});
@@ -4661,14 +4686,20 @@ async function saveHistManual(){
  }
  if(!PNBP_DB.ready){hManualSetStatus('Belum tersambung ke database pusat. '+PNBP_DB.status);notify(PNBP_DB.status);return}
  const btn=document.querySelector('.hxmanual-save');if(btn){btn.disabled=true;btn.textContent='Menyimpan…'}
- hManualWrite(data); // simpan draft lokal sebagai cadangan bila koneksi terputus
+ hManualWrite(data); // draft sesi sementara; belum dianggap tersimpan sebelum server mengonfirmasi
  hManualSetStatus('Menyimpan rekomendasi dan usulan resmi ke database pusat…');
  try{
   const result=await pnbpSaveStore(data);
   hManualSetStatus('Berhasil tersimpan dan tersinkron ke database pusat. '+result.jumlahSatker+' satker diproses.');
   pnbpRefreshDashboard();
   notify('Rekomendasi dan usulan resmi berhasil disimpan ke database pusat.');
- }catch(e){console.error(e);hManualSetStatus('Gagal menyimpan: '+e.message);notify('Gagal menyimpan ke database pusat: '+e.message)}
+ }catch(e){
+  console.error(e);
+  // Bila batch gagal/terputus, baca ulang keadaan yang benar-benar tersimpan di server.
+  try{const fresh=await pnbpGet('getAllUsulan',{tahun:PNBP_DB_YEAR});PNBP_DB.usulan=fresh;hManualWrite(pnbpMakeStore(PNBP_DB.master,fresh));pnbpRefreshDashboard();}catch(readErr){console.warn('Gagal memulihkan tampilan dari database:',readErr)}
+  hManualSetStatus('Gagal menyimpan ke database pusat: '+e.message+' Data tampilan disesuaikan kembali dengan database.');
+  notify('Gagal menyimpan ke database pusat: '+e.message);
+ }
  finally{if(btn){btn.disabled=false;btn.textContent='Simpan'}}
 }
 // Sinkronisasi dilakukan setelah seluruh fungsi dashboard asli tersedia.
