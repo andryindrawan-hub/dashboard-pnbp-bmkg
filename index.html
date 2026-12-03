@@ -4571,7 +4571,7 @@ async function pnbpLoadDatabase(){
   PNBP_DB.ready=true;PNBP_DB.loading=false;PNBP_DB.status='Database pusat terhubung. Tarif: '+pnbpRows(master.tarif).length+'; layanan: '+pnbpRows(master.layanan).length+'; satker master: '+pnbpRows(master.satker).length+'.';
   pnbpRefreshDashboard();
   if(typeof notify==='function')notify('Database pusat berhasil dibaca.');
- }catch(e){PNBP_DB.loading=false;PNBP_DB.ready=false;PNBP_DB.status='Gagal membaca database pusat: '+e.message;console.error(e);/* Jangan kosongkan store terakhir saat koneksi gagal; data pusat belum berhasil divalidasi. */pnbpRefreshDashboard();if(typeof notify==='function')notify(PNBP_DB.status)}
+ }catch(e){PNBP_DB.loading=false;PNBP_DB.ready=false;hManualWrite({});PNBP_DB.status='Gagal membaca database pusat: '+e.message;console.error(e);pnbpRefreshDashboard();if(typeof notify==='function')notify(PNBP_DB.status)}
 }
 function pnbpBuildGroups(store,master,usulan,context=H_MANUAL_CONTEXT){
  const satkerRows=pnbpRows(master.satker),serviceRows=pnbpRows(master.layanan),tarifRows=pnbpRows(master.tarif);
