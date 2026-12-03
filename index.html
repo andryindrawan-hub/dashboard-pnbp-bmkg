@@ -4504,7 +4504,11 @@ async function pnbpGet(action,params={}){
  const u=new URL(base);u.searchParams.set('action',action);Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')u.searchParams.set(k,String(v))});u.searchParams.set('_',String(Date.now()));
  const r=await fetch(u.toString(),{method:'GET',cache:'no-store'});
  if(!r.ok)throw new Error('HTTP '+r.status+' saat membaca '+action);
- const j=await r.json();if(!j||j.success!==true)throw new Error(j&&j.message?j.message:'Respons API '+action+' tidak valid.');return j.data??j;
+ let j;try{j=await r.json()}catch(_){throw new Error('Respons '+action+' bukan JSON yang valid. Pastikan Web App mengembalikan JSON dan aksesnya Anyone.')}
+ if(!j||j.success!==true)throw new Error(j&&j.message?j.message:'Respons API '+action+' tidak valid atau success bukan true.');
+ const payload=j.data??j;
+ if(!payload||typeof payload!=='object')throw new Error('Data '+action+' kosong atau format respons tidak dikenali.');
+ return payload;
 }
 async function pnbpPost(payload){
  const base=pnbpApiUrl();
@@ -4563,7 +4567,9 @@ function pnbpMakeStore(master,usulan){
   const satNames=satkerAliases.get(x.code)||[x.satkerName];
   const svcNames=serviceAliases.get(pnbpLoose(x.serviceName))||[x.serviceName];
   satNames.forEach(sn=>svcNames.forEach(ln=>{
-   writePair('satker',sn,ln,x.province,x.rec,x.off);
+   // Key mode Satker dibaca kembali oleh hList()/showHist() tanpa provinsi.
+   // Mode layanan tetap membutuhkan provinsi untuk membedakan Satker bernama serupa.
+   writePair('satker',sn,ln,'',x.rec,x.off);
    writePair('layanan',sn,ln,x.province,x.rec,x.off);
   }));
  });
@@ -4591,7 +4597,11 @@ function pnbpMergeStore(remote,local){
 }
 function pnbpRefreshDashboard(){
  try{const wasOpen=$('rd')&&!$('rd').hidden,idx=H_MANUAL_CONTEXT?H_MANUAL_CONTEXT.activeIndex:null;
-  const el=$('hres');if(el)el.innerHTML=hBody();
+  const el=$('hres');if(el){
+   const state=PNBP_DB.ready?'ok':PNBP_DB.loading?'loading':'error';
+   const label=PNBP_DB.ready?'● Terhubung ke Database Pusat':PNBP_DB.loading?'◌ Menghubungkan ke Database Pusat…':'! Database Pusat belum terhubung';
+   el.innerHTML=`<div class="pnbp-db-status" data-state="${state}" id="pnbp-db-status"><span>${label}</span><span>${esc(PNBP_DB.status||'')}</span><button type="button" onclick="pnbpLoadDatabase()" ${PNBP_DB.loading?'disabled':''}>${PNBP_DB.loading?'Memuat…':'Muat ulang data'}</button></div>`+hBody();
+  }
   if(wasOpen&&Number.isInteger(idx))showHist(idx,true);
  }catch(e){console.warn('Refresh tampilan histori:',e)}
 }
@@ -4599,6 +4609,7 @@ function pnbpRebuildFromHist(){if(!PNBP_DB||!PNBP_DB.ready||!PNBP_DB.master||!PN
 async function pnbpLoadDatabase(){
  if(!pnbpApiUrl()||pnbpApiUrl().includes('ISI_URL_')){PNBP_DB.status='URL Web App belum diatur.';return}
  PNBP_DB.loading=true;PNBP_DB.status='Mengambil data dari database pusat…';
+ pnbpRefreshDashboard();
  try{
   const [master,usulan]=await Promise.all([
    pnbpGet('getMaster'),
@@ -4746,6 +4757,8 @@ async function saveHistManual(){
 }
 // Sinkronisasi dilakukan setelah seluruh fungsi dashboard asli tersedia.
 setTimeout(()=>pnbpLoadDatabase(),250);
+// Perbarui data pusat berkala agar perangkat lain melihat perubahan tanpa mengandalkan localStorage.
+setInterval(()=>{if(!document.hidden&&!PNBP_DB.loading&&(!$('rd')||$('rd').hidden))pnbpLoadDatabase()},5*60*1000);
 </script>
 
 </body>
@@ -4788,4 +4801,13 @@ setTimeout(()=>pnbpLoadDatabase(),250);
 
 <style>
 .hx-parent-stack{display:flex;flex-direction:column;gap:6px;min-width:145px}.hx-parent-item{display:flex;flex-direction:column;gap:3px;align-items:stretch}.hx-parent-item small{font-size:9px;line-height:1.2;color:var(--mute);font-weight:600;text-align:left}.hx-parent-stack span{display:block;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:10px;white-space:nowrap;font-weight:700}.hxparent-summary th:nth-child(2),.hxparent-summary td:nth-child(2){min-width:170px}
+</style>
+
+<style>
+/* Status koneksi khusus Histori & Proyeksi; tidak memakai elemen #stat milik Realisasi. */
+.pnbp-db-status{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);font-size:12px}
+.pnbp-db-status[data-state="ok"]{border-color:rgba(35,135,123,.35);color:var(--green)}
+.pnbp-db-status[data-state="error"]{border-color:rgba(200,102,102,.45);color:var(--bad)}
+.pnbp-db-status[data-state="loading"]{border-color:rgba(197,141,58,.45);color:var(--warn)}
+.pnbp-db-status button{margin-left:auto;border:1px solid var(--line);border-radius:7px;padding:5px 9px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 </style>
