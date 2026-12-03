@@ -4022,7 +4022,24 @@ function hBody(){
  const L=hList(),T=hTot(L),PY=hPY(),lt=HIST.ty[HIST.ty.length-1],lr=HIST.ry[HIST.ry.length-1];
  const sg=v=>v==null?'-':(v>=0?'+':'−')+Math.abs(v*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
  const sorted=sortRows(L,'hist'),fmt=v=>v==null||v<0?'-':F(v);
- const aggregate=r=>{let rec=0,off=0,hasRec=false,hasOff=false;const kids=r.children||[];kids.forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),d=hManualRead(),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=d[hManualVolumeKey(key)],rn=d[hManualRecNominalKey(key)],on=d[key];if(rn!=null){rec+=Number(rn)||0;hasRec=true}else if(rv!=null&&rate>0){rec+=Number(rv)*rate;hasRec=true}if(on!=null){off+=Number(on)||0;hasOff=true}});return {rec:hasRec?rec:null,off:hasOff?off:null}};
+ const aggregate=r=>{
+  const d=hManualRead();
+  // Tampilan ringkasan per Satker memakai total dari sheet induk USULAN_TAHUNAN
+  // dan USULAN_RESMI_TAHUNAN. Rincian layanan tetap dibaca terpisah untuk tampilan detail.
+  if(hMode==='satker'){
+   const rk=hManualParentRecKey('satker',r.name,r.province||''),ok=hManualParentOfficialKey('satker',r.name,r.province||'');
+   const hasR=Object.prototype.hasOwnProperty.call(d,rk),hasO=Object.prototype.hasOwnProperty.call(d,ok);
+   if(hasR||hasO)return {rec:hasR?Number(d[rk])||0:null,off:hasO?Number(d[ok])||0:null};
+  }
+  let rec=0,off=0,hasRec=false,hasOff=false;
+  const kids=r.children||[];
+  kids.forEach(x=>{
+   const key=hManualKey(hMode,r.name,x.name,x.province||''),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=d[hManualVolumeKey(key)],rn=d[hManualRecNominalKey(key)],on=d[key];
+   if(rn!=null){rec+=Number(rn)||0;hasRec=true}else if(rv!=null&&rate>0){rec+=Number(rv)*rate;hasRec=true}
+   if(on!=null){off+=Number(on)||0;hasOff=true}
+  });
+  return {rec:hasRec?rec:null,off:hasOff?off:null};
+ };
  const rows=sorted.map(a=>{const r=H_ACTIVE_ROWS[a[3]],v=aggregate(r),c=a.c;return `<tr data-i="${a[3]}" tabindex="0"><td>${a[5]}</td><td>${tc(dec(r.name))}</td><td class="hxu">${c.usul>0?F(c.usul):'-'}</td><td>${v.rec==null?'Belum diinput':F(v.rec)}</td><td>${v.off==null?'Belum diinput':F(v.off)}</td></tr>`}).join('');
  const sum=L.reduce((z,a)=>{const v=aggregate(H_ACTIVE_ROWS[a[3]]);if(v.rec!=null){z.rec+=v.rec;z.hr=true}if(v.off!=null){z.off+=v.off;z.ho=true}return z},{rec:0,off:0,hr:false,ho:false});
  const hth=(label,col)=>{const st=sortState.hist,arr=st&&st.col===col?(st.dir===1?' &#9650;':' &#9660;'):'';return `<th scope="col"><button type="button" class="sortbtn" onclick="sortBy('hist','${col}')">${label}${arr}</button></th>`};
@@ -4109,6 +4126,8 @@ let H_ALLOC_METHOD='realisasi';
 let H_DETAIL_SORT={col:'name',dir:1};
 let H_DETAIL_DRAFT=null;
 function hManualParentKey(mode,parent,province=''){return JSON.stringify(['parent-target-2028',mode,parent,province].map(hManualNorm))}
+function hManualParentRecKey(mode,parent,province=''){return JSON.stringify(['parent-rekomendasi-2028',mode,parent,province].map(hManualNorm))}
+function hManualParentOfficialKey(mode,parent,province=''){return JSON.stringify(['parent-usulan-resmi-2028',mode,parent,province].map(hManualNorm))}
 function hManualNorm(v){return String(v==null?'':v).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\u00A0/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('id-ID')}
 function hManualKey(mode,parent,child,province=''){return JSON.stringify([mode,parent,child,province].map(hManualNorm))}
 function hManualRead(){try{const x=JSON.parse(localStorage.getItem(H_MANUAL_STORAGE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(e){return {}}}
@@ -4530,6 +4549,22 @@ function pnbpMakeStore(master,usulan){
   if(rec){out[hManualVolumeKey(key)]=Number(rec.Volume)||0;out[hManualRecNominalKey(key)]=Number(rec.Nominal)||0}
   if(off){out[hManualOfficialVolumeKey(key)]=Number(off.Volume)||0;out[key]=Number(off.Nominal)||0}
  };
+ // Ringkasan per Satker dibaca langsung dari sheet induk, sehingga tetap tampil
+ // walaupun rincian layanan belum termuat/tersedia.
+ pnbpRows(usulan.rekomendasi).forEach(r=>{
+  const sr=satkerByCode.get(normCode(r.Kode_Satker));
+  const name=String((sr&&sr.Nama_Satker)||r.Nama_Satker||'').trim();
+  if(!name)return;
+  const province=String((sr&&sr.Provinsi)||'');
+  out[hManualParentRecKey('satker',name,province)]=Number(r.Total_Rekomendasi)||0;
+ });
+ pnbpRows(usulan.resmi).forEach(r=>{
+  const sr=satkerByCode.get(normCode(r.Kode_Satker));
+  const name=String((sr&&sr.Nama_Satker)||r.Nama_Satker||'').trim();
+  if(!name)return;
+  const province=String((sr&&sr.Provinsi)||'');
+  out[hManualParentOfficialKey('satker',name,province)]=Number(r.Total_Usulan_Resmi)||0;
+ });
  const recDetails=pnbpRows(usulan.detailRekomendasi),offDetails=pnbpRows(usulan.detailResmi);
  const byKey=new Map();
  const add=(d,type)=>{
