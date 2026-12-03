@@ -4002,8 +4002,12 @@ function hCalc(row){
 function hList(){
  H_ACTIVE_ROWS=hMode==='satker'?HIST.satkerRows:HIST.rows;
  const q=hQ.trim().toLowerCase(),lt=HIST.ty[HIST.ty.length-1],manualStore=hManualRead();
- return H_ACTIVE_ROWS.map((r,i)=>{const c=hCalc(r),cat=hCat0(r.name),tl=r.t[lt],parentManual=manualStore[hManualParentKey(hMode,r.name,r.province||'')],manualValue=parentManual==null?-1:parentManual;let rec=0,official=0,hasRec=false,hasOfficial=false;
-  (r.children||[]).forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,vol=manualStore[hManualVolumeKey(key)],nom=manualStore[hManualRecNominalKey(key)],off=manualStore[key];if(nom!=null){rec+=Number(nom)||0;hasRec=true}else if(vol!=null&&rate>0){rec+=Number(vol)*rate;hasRec=true}if(off!=null){official+=Number(off)||0;hasOfficial=true}});
+ return H_ACTIVE_ROWS.map((r,i)=>{const c=hCalc(r),cat=hCat0(r.name),tl=r.t[lt],parentManual=manualStore[hManualParentKey(hMode,r.name,r.province||'')],manualValue=parentManual==null?-1:parentManual;
+  const parentRecKey=hManualParentRecKey(hMode,r.name,r.province||''),parentOfficialKey=hManualParentOfficialKey(hMode,r.name,r.province||'');
+  let rec=0,official=0,hasRec=Object.prototype.hasOwnProperty.call(manualStore,parentRecKey),hasOfficial=Object.prototype.hasOwnProperty.call(manualStore,parentOfficialKey);
+  if(hasRec)rec=Number(manualStore[parentRecKey])||0;
+  if(hasOfficial)official=Number(manualStore[parentOfficialKey])||0;
+  (r.children||[]).forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,vol=manualStore[hManualVolumeKey(key)],nom=manualStore[hManualRecNominalKey(key)],off=manualStore[key];if(!hasRec){if(nom!=null){rec+=Number(nom)||0;hasRec=true}else if(vol!=null&&rate>0){rec+=Number(vol)*rate;hasRec=true}}if(!hasOfficial&&off!=null){official+=Number(off)||0;hasOfficial=true}});
   const hv={name:dec(r.name).toLowerCase(),no:i+1,usul:c.usul,rec:hasRec?rec:-1,official:hasOfficial?official:-1,dlt:tl>0?(c.usul-tl)/tl:-9,manual:manualValue};
   HIST.ty.forEach(y=>{hv['t'+y]=r.t[y]==null?-1:r.t[y]});HIST.ry.forEach(y=>{hv['r'+y]=r.r[y]==null?-1:r.r[y]});
   const a=[r.name,0,c.usul,i,cat,i+1];a.hv=hv;a.c=c;a.cat=cat;a.manual2028=parentManual==null?null:parentManual;return a
@@ -4126,10 +4130,10 @@ let H_ALLOC_METHOD='realisasi';
 let H_DETAIL_SORT={col:'name',dir:1};
 let H_DETAIL_DRAFT=null;
 function hManualParentKey(mode,parent,province=''){return JSON.stringify(['parent-target-2028',mode,parent,province].map(hManualNorm))}
-function hManualParentRecKey(mode,parent,province=''){return JSON.stringify(['parent-rekomendasi-2028',mode,parent,province].map(hManualNorm))}
-function hManualParentOfficialKey(mode,parent,province=''){return JSON.stringify(['parent-usulan-resmi-2028',mode,parent,province].map(hManualNorm))}
+function hManualParentRecKey(mode,parent,province=''){const p=mode==='satker'?String(parent==null?'':parent).replace(/^\s*\d{6}\s*/,''):parent;return JSON.stringify(['parent-rekomendasi-2028',mode,p,province].map(hManualNorm))}
+function hManualParentOfficialKey(mode,parent,province=''){const p=mode==='satker'?String(parent==null?'':parent).replace(/^\s*\d{6}\s*/,''):parent;return JSON.stringify(['parent-usulan-resmi-2028',mode,p,province].map(hManualNorm))}
 function hManualNorm(v){return String(v==null?'':v).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\u00A0/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('id-ID')}
-function hManualKey(mode,parent,child,province=''){return JSON.stringify([mode,parent,child,province].map(hManualNorm))}
+function hManualKey(mode,parent,child,province=''){const p=mode==='satker'?String(parent==null?'':parent).replace(/^\s*\d{6}\s*/,''):parent;return JSON.stringify([mode,p,child,province].map(hManualNorm))}
 function hManualRead(){try{const x=JSON.parse(localStorage.getItem(H_MANUAL_STORAGE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(e){return {}}}
 function hManualWrite(data){try{localStorage.setItem(H_MANUAL_STORAGE_KEY,JSON.stringify(data));return true}catch(e){notify('Penyimpanan browser tidak tersedia atau penuh. Unduh Excel sebagai cadangan.');return false}}
 function hManualNumber(v){if(v==null||String(v).trim()==='')return null;const n=typeof v==='number'?v:parseNum(v);return Number.isFinite(n)&&n>=0?n:null}
