@@ -4003,7 +4003,7 @@ function hList(){
  H_ACTIVE_ROWS=hMode==='satker'?HIST.satkerRows:HIST.rows;
  const q=hQ.trim().toLowerCase(),lt=HIST.ty[HIST.ty.length-1],manualStore=hManualRead();
  return H_ACTIVE_ROWS.map((r,i)=>{const c=hCalc(r),cat=hCat0(r.name),tl=r.t[lt],parentManual=manualStore[hManualParentKey(hMode,r.name,r.province||'')],manualValue=parentManual==null?-1:parentManual;let rec=0,official=0,hasRec=false,hasOfficial=false;
-  (r.children||[]).forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,vol=manualStore[hManualVolumeKey(key)],nom=manualStore[hManualRecNominalKey(key)],off=manualStore[key];if(nom!=null){rec+=Number(nom)||0;hasRec=true}else if(vol!=null&&rate>0){rec+=Number(vol)*rate;hasRec=true}if(off!=null){official+=Number(off)||0;hasOfficial=true}});if(hMode==='satker'){if(!hasRec){const v=manualStore[hManualDbParentKey('satker',r.name,r.province||'','rec')];if(v!=null){rec=Number(v)||0;hasRec=true}}if(!hasOfficial){const v=manualStore[hManualDbParentKey('satker',r.name,r.province||'','off')];if(v!=null){official=Number(v)||0;hasOfficial=true}}}
+  (r.children||[]).forEach(x=>{const key=hManualDataKey(hMode,r.name,x.name,x.province||'',manualStore),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,vol=manualStore[hManualVolumeKey(key)],nom=manualStore[hManualRecNominalKey(key)],off=manualStore[key];if(nom!=null){rec+=Number(nom)||0;hasRec=true}else if(vol!=null&&rate>0){rec+=Number(vol)*rate;hasRec=true}if(off!=null){official+=Number(off)||0;hasOfficial=true}});if(hMode==='satker'){if(!hasRec){const v=manualStore[hManualDbParentKey('satker',r.name,r.province||'','rec')];if(v!=null){rec=Number(v)||0;hasRec=true}}if(!hasOfficial){const v=manualStore[hManualDbParentKey('satker',r.name,r.province||'','off')];if(v!=null){official=Number(v)||0;hasOfficial=true}}}
   const hv={name:dec(r.name).toLowerCase(),no:i+1,usul:c.usul,rec:hasRec?rec:-1,official:hasOfficial?official:-1,dlt:tl>0?(c.usul-tl)/tl:-9,manual:manualValue};
   HIST.ty.forEach(y=>{hv['t'+y]=r.t[y]==null?-1:r.t[y]});HIST.ry.forEach(y=>{hv['r'+y]=r.r[y]==null?-1:r.r[y]});
   const a=[r.name,0,c.usul,i,cat,i+1];a.hv=hv;a.c=c;a.cat=cat;a.manual2028=parentManual==null?null:parentManual;return a
@@ -4022,7 +4022,7 @@ function hBody(){
  const L=hList(),T=hTot(L),PY=hPY(),lt=HIST.ty[HIST.ty.length-1],lr=HIST.ry[HIST.ry.length-1];
  const sg=v=>v==null?'-':(v>=0?'+':'−')+Math.abs(v*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
  const sorted=sortRows(L,'hist'),fmt=v=>v==null||v<0?'-':F(v);
- const aggregate=r=>{let rec=0,off=0,hasRec=false,hasOff=false;const kids=r.children||[];kids.forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),d=hManualRead(),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=d[hManualVolumeKey(key)],rn=d[hManualRecNominalKey(key)],on=d[key];if(rn!=null){rec+=Number(rn)||0;hasRec=true}else if(rv!=null&&rate>0){rec+=Number(rv)*rate;hasRec=true}if(on!=null){off+=Number(on)||0;hasOff=true}});if(hMode==='satker'){const d=hManualRead();if(!hasRec){const v=d[hManualDbParentKey('satker',r.name,r.province||'','rec')];if(v!=null){rec=Number(v)||0;hasRec=true}}if(!hasOff){const v=d[hManualDbParentKey('satker',r.name,r.province||'','off')];if(v!=null){off=Number(v)||0;hasOff=true}}}return {rec:hasRec?rec:null,off:hasOff?off:null}};
+ const aggregate=r=>{let rec=0,off=0,hasRec=false,hasOff=false;const kids=r.children||[];kids.forEach(x=>{const d=hManualRead(),key=hManualDataKey(hMode,r.name,x.name,x.province||'',d),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=d[hManualVolumeKey(key)],rn=d[hManualRecNominalKey(key)],on=d[key];if(rn!=null){rec+=Number(rn)||0;hasRec=true}else if(rv!=null&&rate>0){rec+=Number(rv)*rate;hasRec=true}if(on!=null){off+=Number(on)||0;hasOff=true}});if(hMode==='satker'){const d=hManualRead();if(!hasRec){const v=d[hManualDbParentKey('satker',r.name,r.province||'','rec')];if(v!=null){rec=Number(v)||0;hasRec=true}}if(!hasOff){const v=d[hManualDbParentKey('satker',r.name,r.province||'','off')];if(v!=null){off=Number(v)||0;hasOff=true}}}return {rec:hasRec?rec:null,off:hasOff?off:null}};
  const rows=sorted.map(a=>{const r=H_ACTIVE_ROWS[a[3]],v=aggregate(r),c=a.c;return `<tr data-i="${a[3]}" tabindex="0"><td>${a[5]}</td><td>${tc(dec(r.name))}</td><td class="hxu">${c.usul>0?F(c.usul):'-'}</td><td>${v.rec==null?'Belum diinput':F(v.rec)}</td><td>${v.off==null?'Belum diinput':F(v.off)}</td></tr>`}).join('');
  const sum=L.reduce((z,a)=>{const v=aggregate(H_ACTIVE_ROWS[a[3]]);if(v.rec!=null){z.rec+=v.rec;z.hr=true}if(v.off!=null){z.off+=v.off;z.ho=true}return z},{rec:0,off:0,hr:false,ho:false});
  const hth=(label,col)=>{const st=sortState.hist,arr=st&&st.col===col?(st.dir===1?' &#9650;':' &#9660;'):'';return `<th scope="col"><button type="button" class="sortbtn" onclick="sortBy('hist','${col}')">${label}${arr}</button></th>`};
@@ -4112,6 +4112,8 @@ function hManualParentKey(mode,parent,province=''){return JSON.stringify(['paren
 function hManualDbParentKey(mode,parent,province='',kind='rec'){return JSON.stringify(['database-parent-2028',kind,mode,parent,province].map(hManualNorm))}
 function hManualNorm(v){return String(v==null?'':v).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\u00A0/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('id-ID')}
 function hManualKey(mode,parent,child,province=''){return JSON.stringify([mode,parent,child,province].map(hManualNorm))}
+// Untuk tampilan per layanan, gunakan kunci provinsi yang berasal dari baris histori (bukan hanya label provinsi master).
+function hManualDataKey(mode,parent,child,province='',data={}){const exact=hManualKey(mode,parent,child,province);if(Object.prototype.hasOwnProperty.call(data,exact))return exact;if(mode==='layanan'){const fallback=hManualKey(mode,parent,child,'');if(Object.prototype.hasOwnProperty.call(data,fallback))return fallback}return exact}
 function hManualRead(){try{const x=JSON.parse(localStorage.getItem(H_MANUAL_STORAGE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(e){return {}}}
 function hManualWrite(data){try{localStorage.setItem(H_MANUAL_STORAGE_KEY,JSON.stringify(data));return true}catch(e){notify('Penyimpanan browser tidak tersedia atau penuh. Unduh Excel sebagai cadangan.');return false}}
 function hManualNumber(v){if(v==null||String(v).trim()==='')return null;const n=typeof v==='number'?v:parseNum(v);return Number.isFinite(n)&&n>=0?n:null}
@@ -4225,7 +4227,7 @@ function showHist(i,keepDetailSort=false){
  const childTitle=hMode==='satker'?'Rincian Layanan':'Rincian Satker';
  const children=(r.children||[]).slice();
  const manualData=hManualRead(),detailDraft=H_DETAIL_DRAFT||{};
- const detailValue=(x,k)=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=manualData[hManualVolumeKey(key)],rn=manualData[hManualRecNominalKey(key)],off=manualData[key];if(k==='name')return dec(x.name).toLocaleLowerCase('id-ID');if(k==='no')return (r.children||[]).indexOf(x);if(k[0]==='t'||k[0]==='r')return x[k[0]][Number(k.slice(1))]??-1;if(k==='projection')return hCalc(x).usul;if(k==='rec')return rn!=null?Number(rn):rv!=null&&rate>0?Number(rv)*rate:-1;if(k==='official')return off==null?-1:Number(off);return -1};
+ const detailValue=(x,k)=>{const key=hManualDataKey(hMode,r.name,x.name,x.province||'',manualData),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=manualData[hManualVolumeKey(key)],rn=manualData[hManualRecNominalKey(key)],off=manualData[key];if(k==='name')return dec(x.name).toLocaleLowerCase('id-ID');if(k==='no')return (r.children||[]).indexOf(x);if(k[0]==='t'||k[0]==='r')return x[k[0]][Number(k.slice(1))]??-1;if(k==='projection')return hCalc(x).usul;if(k==='rec')return rn!=null?Number(rn):rv!=null&&rate>0?Number(rv)*rate:-1;if(k==='official')return off==null?-1:Number(off);return -1};
  children.sort((a,b)=>{const k=H_DETAIL_SORT.col,va=detailValue(a,k),vb=detailValue(b,k);if(va<vb)return -1*H_DETAIL_SORT.dir;if(va>vb)return H_DETAIL_SORT.dir;return a.name.localeCompare(b.name,'id')});
  H_MANUAL_CONTEXT={mode:hMode,parent:r.name,parentProvince:r.province||'',parentKey:parentKey,activeIndex:i,children:children.map(x=>({name:x.name,province:x.province||'',row:x,key:hManualKey(hMode,r.name,x.name,x.province||'')}))};
  const cols=[['no','No'],['name',hMode==='satker'?'Layanan':'Nama Satker'],['t2024','Target 2024'],['r2024','Realisasi 2024'],['t2025','Target 2025'],['r2025','Realisasi 2025'],['t2026','Target 2026'],['r2026','Realisasi 2026'],['t2027','Target 2027'],['projection','Proyeksi Target 2028 (Vs Target 2027)'],['rec','Rekomendasi Target 2028'],['official','Usulan Target 2028']];
@@ -4568,9 +4570,17 @@ function pnbpMakeStore(master,usulan){
   const svcNames=serviceAliases.get(pnbpLoose(x.serviceName))||[x.serviceName];
   satNames.forEach(sn=>svcNames.forEach(ln=>{
    // Key mode Satker dibaca kembali oleh hList()/showHist() tanpa provinsi.
-   // Mode layanan tetap membutuhkan provinsi untuk membedakan Satker bernama serupa.
    writePair('satker',sn,ln,'',x.rec,x.off);
-   writePair('layanan',sn,ln,x.province,x.rec,x.off);
+   // Untuk mode layanan, provinsi pada histori dapat berbeda format dari MASTER_SATKER.
+   // Ambil provinsi persis dari anak satker di HIST agar key yang dibaca dashboard sama.
+   const histProvinces=new Set();
+   pnbpRows(HIST.rows).forEach(hr=>{
+    if(pnbpLoose(hr.name)!==pnbpLoose(ln))return;
+    pnbpRows(hr.children).forEach(ch=>{if(pnbpLoose(ch.name)===pnbpLoose(sn)&&ch.province)histProvinces.add(String(ch.province))});
+   });
+   if(x.province)histProvinces.add(String(x.province));
+   if(!histProvinces.size)histProvinces.add('');
+   histProvinces.forEach(prov=>writePair('layanan',sn,ln,prov,x.rec,x.off));
   }));
  });
  // Data induk dari USULAN_TAHUNAN dan USULAN_RESMI_TAHUNAN tetap dibaca.
