@@ -4489,7 +4489,7 @@ tcDom();
    Sumber histori/realisasi lama tetap tidak diubah.
    Isi URL Web App Apps Script pada konstanta di bawah.
    ================================================================ */
-const PNBP_DB_API_URL = 'https://script.google.com/macros/s/AKfycbynvgMEc8lQ9kGyFZ3w8-9dDpQNIzGtaPX8ARaWn98BIsZilCcBir1H1pq_DzPoRltIaw/exec';
+const PNBP_DB_API_URL = 'https://script.google.com/macros/s/AKfycbw3QCCFnNj9EZElN8xi96Jss0Pn7olDJmzEjwRSP-yUQIV2ASJeSuagRT5j9Yn6wbu7/exec';
 const PNBP_DB_YEAR = 2028;
 let PNBP_DB = { ready:false, loading:false, master:null, usulan:null, status:'Belum terhubung ke database pusat.' };
 let PNBP_MANUAL_STORE = {};
@@ -4725,16 +4725,60 @@ async function pnbpSaveStore(store){
  if(!pnbpRows(PNBP_DB.master.satker).length)throw new Error('Sheet MASTER_SATKER masih kosong. Isi Kode_Satker, Nama_Satker, dan Provinsi sebelum menyimpan.');
  if(!pnbpRows(PNBP_DB.master.layanan).length)throw new Error('MASTER_LAYANAN belum berisi data.');
  const groups=pnbpBuildGroups(store,PNBP_DB.master,PNBP_DB.usulan,H_MANUAL_CONTEXT),items=[];
+ const normCode=v=>String(v==null?'':v).replace(/\D/g,'').padStart(6,'0');
+ const asNumber=v=>{if(typeof v==='number')return v;const n=Number(String(v==null?'':v).trim().replace(/\s/g,'').replace(/\./g,'').replace(',','.'));return Number.isFinite(n)?n:0;};
+ const oldDetailsFor=(rows,parentRows,idHeader,parentId)=>pnbpRows(rows).filter(d=>String(d[idHeader])===String(parentId));
+ const preserveOtherServices=(rows,parentRows,parentId,idHeader,selectedCode)=>{
+  if(!parentId||!selectedCode)return [];
+  return oldDetailsFor(rows,parentRows,idHeader,parentId)
+   .filter(d=>String(d.Kode_Layanan||'').trim()!==selectedCode)
+   .map(d=>({kodeLayanan:String(d.Kode_Layanan||'').trim(),namaLayanan:String(d.Nama_Layanan||''),idTarif:String(d.ID_Tarif||''),volume:asNumber(d.Volume),tarif:asNumber(d.Tarif),nominal:asNumber(d.Nominal),keterangan:String(d.Keterangan||'')}));
+ };
+ const selectedService=H_MANUAL_CONTEXT&&H_MANUAL_CONTEXT.mode==='layanan'
+  ? pnbpRows(PNBP_DB.master.layanan).find(x=>pnbpNorm(x.Nama_Layanan)===pnbpNorm(H_MANUAL_CONTEXT.parent)||pnbpLoose(x.Nama_Layanan)===pnbpLoose(H_MANUAL_CONTEXT.parent))
+  : null;
+ const selectedServiceCode=selectedService?String(selectedService.Kode_Layanan||'').trim():'';
  for(const g of groups.values()){
-  const oldRec=pnbpRows(PNBP_DB.usulan.rekomendasi).some(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===g.kodeSatker);
-  const oldOff=pnbpRows(PNBP_DB.usulan.resmi).some(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===g.kodeSatker);
-  if(g.rec.size||oldRec)items.push({action:'saveRecommendation',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.rec.values()]});
-  if(g.off.size||oldOff)items.push({action:'saveOfficial',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:[...g.off.values()]});
+  const oldRecParent=pnbpRows(PNBP_DB.usulan.rekomendasi).find(x=>normCode(x.Kode_Satker)===g.kodeSatker&&String(x.Tahun_Anggaran)===String(PNBP_DB_YEAR));
+  const oldOffParent=pnbpRows(PNBP_DB.usulan.resmi).find(x=>normCode(x.Kode_Satker)===g.kodeSatker&&String(x.Tahun_Anggaran)===String(PNBP_DB_YEAR));
+  const oldRec=!!oldRecParent,oldOff=!!oldOffParent;
+  let recDetails=[...g.rec.values()],offDetails=[...g.off.values()];
+  // Endpoint backend mengganti seluruh rincian per Satker. Saat layar dibuka per Layanan,
+  // gabungkan kembali layanan lain dari database agar penyimpanan satu layanan tidak menghapus layanan lain.
+  if(H_MANUAL_CONTEXT&&H_MANUAL_CONTEXT.mode==='layanan'&&selectedServiceCode){
+   const keepRec=preserveOtherServices(PNBP_DB.usulan.detailRekomendasi,PNBP_DB.usulan.rekomendasi,oldRecParent&&oldRecParent.ID_Usulan,'ID_Usulan',selectedServiceCode);
+   const keepOff=preserveOtherServices(PNBP_DB.usulan.detailResmi,PNBP_DB.usulan.resmi,oldOffParent&&oldOffParent.ID_Usulan_Resmi,'ID_Usulan_Resmi',selectedServiceCode);
+   const recCodes=new Set(recDetails.map(d=>String(d.kodeLayanan??d.Kode_Layanan??'').trim()));
+   const offCodes=new Set(offDetails.map(d=>String(d.kodeLayanan??d.Kode_Layanan??'').trim()));
+   recDetails=recDetails.concat(keepRec.filter(d=>!recCodes.has(d.kodeLayanan)));
+   offDetails=offDetails.concat(keepOff.filter(d=>!offCodes.has(d.kodeLayanan)));
+  }
+  if(g.rec.size||oldRec)items.push({action:'saveRecommendation',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:recDetails});
+  if(g.off.size||oldOff)items.push({action:'saveOfficial',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:offDetails});
  }
  for(let i=0;i<items.length;i+=20){await pnbpPost({action:'saveBatch',items:items.slice(i,i+20)});}
- // Ambil ulang hasil tersimpan dari database pusat agar store aktif identik di semua perangkat.
- // Hanya satu pembacaan usulan setelah satu batch POST, bukan membaca ulang seluruh master.
+ // Baca ulang database dan pastikan setiap paket benar-benar sama dengan data yang dikirim.
  const fresh=await pnbpGet('getAllUsulan',{tahun:PNBP_DB_YEAR});
+ for(const item of items){
+  const official=item.action==='saveOfficial';
+  const parents=pnbpRows(official?fresh.resmi:fresh.rekomendasi);
+  const detailsRows=pnbpRows(official?fresh.detailResmi:fresh.detailRekomendasi);
+  const parent=parents.find(x=>String(x.Tahun_Anggaran)===String(item.tahunAnggaran)&&normCode(x.Kode_Satker)===normCode(item.kodeSatker));
+  if(!parent)throw new Error('Verifikasi gagal: data induk '+item.kodeSatker+' belum ditemukan pada pembacaan ulang database.');
+  const id=parent[official?'ID_Usulan_Resmi':'ID_Usulan'];
+  const savedDetails=detailsRows.filter(x=>String(x[official?'ID_Usulan_Resmi':'ID_Usulan'])===String(id));
+  const expected=item.details||[];
+  if(savedDetails.length!==expected.length)throw new Error('Verifikasi gagal untuk Satker '+item.kodeSatker+': jumlah rincian tersimpan '+savedDetails.length+' berbeda dari '+expected.length+'.');
+  for(const d of expected){
+   const code=String(d.kodeLayanan??d.Kode_Layanan??'').trim();
+   const saved=savedDetails.find(x=>String(x.Kode_Layanan??'').trim()===code);
+   if(!saved)throw new Error('Verifikasi gagal: kode layanan '+code+' untuk Satker '+item.kodeSatker+' tidak ditemukan setelah disimpan.');
+   const volume=asNumber(d.volume??d.Volume),nominal=asNumber(d.nominal??d.Nominal);
+   if(asNumber(saved.Volume)!==volume||asNumber(saved.Nominal)!==nominal){
+    throw new Error('Verifikasi gagal pada layanan '+code+' Satker '+item.kodeSatker+': nilai volume/nominal di database berbeda dari input.');
+   }
+  }
+ }
  PNBP_DB.usulan=fresh;
  const synced=pnbpMakeStore(PNBP_DB.master,fresh);
  hManualWrite(synced);
