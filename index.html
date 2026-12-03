@@ -4003,7 +4003,7 @@ function hList(){
  H_ACTIVE_ROWS=hMode==='satker'?HIST.satkerRows:HIST.rows;
  const q=hQ.trim().toLowerCase(),lt=HIST.ty[HIST.ty.length-1],manualStore=hManualRead();
  return H_ACTIVE_ROWS.map((r,i)=>{const c=hCalc(r),cat=hCat0(r.name),tl=r.t[lt],parentManual=manualStore[hManualParentKey(hMode,r.name,r.province||'')],manualValue=parentManual==null?-1:parentManual;let rec=0,official=0,hasRec=false,hasOfficial=false;
-  (r.children||[]).forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,vol=manualStore[hManualVolumeKey(key)],nom=manualStore[hManualRecNominalKey(key)],off=manualStore[key];if(nom!=null){rec+=Number(nom)||0;hasRec=true}else if(vol!=null&&rate>0){rec+=Number(vol)*rate;hasRec=true}if(off!=null){official+=Number(off)||0;hasOfficial=true}});
+  (r.children||[]).forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,vol=manualStore[hManualVolumeKey(key)],nom=manualStore[hManualRecNominalKey(key)],off=manualStore[key];if(nom!=null){rec+=Number(nom)||0;hasRec=true}else if(vol!=null&&rate>0){rec+=Number(vol)*rate;hasRec=true}if(off!=null){official+=Number(off)||0;hasOfficial=true}});if(hMode==='satker'){if(!hasRec){const v=manualStore[hManualDbParentKey('satker',r.name,r.province||'','rec')];if(v!=null){rec=Number(v)||0;hasRec=true}}if(!hasOfficial){const v=manualStore[hManualDbParentKey('satker',r.name,r.province||'','off')];if(v!=null){official=Number(v)||0;hasOfficial=true}}}
   const hv={name:dec(r.name).toLowerCase(),no:i+1,usul:c.usul,rec:hasRec?rec:-1,official:hasOfficial?official:-1,dlt:tl>0?(c.usul-tl)/tl:-9,manual:manualValue};
   HIST.ty.forEach(y=>{hv['t'+y]=r.t[y]==null?-1:r.t[y]});HIST.ry.forEach(y=>{hv['r'+y]=r.r[y]==null?-1:r.r[y]});
   const a=[r.name,0,c.usul,i,cat,i+1];a.hv=hv;a.c=c;a.cat=cat;a.manual2028=parentManual==null?null:parentManual;return a
@@ -4022,7 +4022,7 @@ function hBody(){
  const L=hList(),T=hTot(L),PY=hPY(),lt=HIST.ty[HIST.ty.length-1],lr=HIST.ry[HIST.ry.length-1];
  const sg=v=>v==null?'-':(v>=0?'+':'−')+Math.abs(v*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
  const sorted=sortRows(L,'hist'),fmt=v=>v==null||v<0?'-':F(v);
- const aggregate=r=>{let rec=0,off=0,hasRec=false,hasOff=false;const kids=r.children||[];kids.forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),d=hManualRead(),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=d[hManualVolumeKey(key)],rn=d[hManualRecNominalKey(key)],on=d[key];if(rn!=null){rec+=Number(rn)||0;hasRec=true}else if(rv!=null&&rate>0){rec+=Number(rv)*rate;hasRec=true}if(on!=null){off+=Number(on)||0;hasOff=true}});return {rec:hasRec?rec:null,off:hasOff?off:null}};
+ const aggregate=r=>{let rec=0,off=0,hasRec=false,hasOff=false;const kids=r.children||[];kids.forEach(x=>{const key=hManualKey(hMode,r.name,x.name,x.province||''),d=hManualRead(),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=d[hManualVolumeKey(key)],rn=d[hManualRecNominalKey(key)],on=d[key];if(rn!=null){rec+=Number(rn)||0;hasRec=true}else if(rv!=null&&rate>0){rec+=Number(rv)*rate;hasRec=true}if(on!=null){off+=Number(on)||0;hasOff=true}});if(hMode==='satker'){const d=hManualRead();if(!hasRec){const v=d[hManualDbParentKey('satker',r.name,r.province||'','rec')];if(v!=null){rec=Number(v)||0;hasRec=true}}if(!hasOff){const v=d[hManualDbParentKey('satker',r.name,r.province||'','off')];if(v!=null){off=Number(v)||0;hasOff=true}}}return {rec:hasRec?rec:null,off:hasOff?off:null}};
  const rows=sorted.map(a=>{const r=H_ACTIVE_ROWS[a[3]],v=aggregate(r),c=a.c;return `<tr data-i="${a[3]}" tabindex="0"><td>${a[5]}</td><td>${tc(dec(r.name))}</td><td class="hxu">${c.usul>0?F(c.usul):'-'}</td><td>${v.rec==null?'Belum diinput':F(v.rec)}</td><td>${v.off==null?'Belum diinput':F(v.off)}</td></tr>`}).join('');
  const sum=L.reduce((z,a)=>{const v=aggregate(H_ACTIVE_ROWS[a[3]]);if(v.rec!=null){z.rec+=v.rec;z.hr=true}if(v.off!=null){z.off+=v.off;z.ho=true}return z},{rec:0,off:0,hr:false,ho:false});
  const hth=(label,col)=>{const st=sortState.hist,arr=st&&st.col===col?(st.dir===1?' &#9650;':' &#9660;'):'';return `<th scope="col"><button type="button" class="sortbtn" onclick="sortBy('hist','${col}')">${label}${arr}</button></th>`};
@@ -4109,6 +4109,7 @@ let H_ALLOC_METHOD='realisasi';
 let H_DETAIL_SORT={col:'name',dir:1};
 let H_DETAIL_DRAFT=null;
 function hManualParentKey(mode,parent,province=''){return JSON.stringify(['parent-target-2028',mode,parent,province].map(hManualNorm))}
+function hManualDbParentKey(mode,parent,province='',kind='rec'){return JSON.stringify(['database-parent-2028',kind,mode,parent,province].map(hManualNorm))}
 function hManualNorm(v){return String(v==null?'':v).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\u00A0/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('id-ID')}
 function hManualKey(mode,parent,child,province=''){return JSON.stringify([mode,parent,child,province].map(hManualNorm))}
 function hManualRead(){try{const x=JSON.parse(localStorage.getItem(H_MANUAL_STORAGE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(e){return {}}}
@@ -4234,7 +4235,7 @@ function showHist(i,keepDetailSort=false){
   const pair=(kind,field,val,placeholder)=>`<input class="hxmanual-input hx-pair-input" type="number" min="0" step="${field==='volume'?'0.0001':'1'}" inputmode="decimal" placeholder="${placeholder}" aria-label="${placeholder} ${esc(x.name)}" data-hpair-index="${j}" data-kind="${kind}" data-field="${field}" oninput="${field==='volume'?'hOnChildVolumeInput':'hOnChildNominalInput'}(this)" value="${esc(draftVal(kind,field,val===''?'':String(val)))}">`;
   return `<tr><td>${j+1}</td><td>${tc(dec(x.name))}${hMode==='layanan'&&x.province?`<small style="color:var(--mute)">${tc(dec(x.province))}</small>`:''}</td><td>${x.t[2024]==null?'-':F(x.t[2024])}</td><td>${x.r[2024]==null?'-':F(x.r[2024])}</td><td>${x.t[2025]==null?'-':F(x.t[2025])}</td><td>${x.r[2025]==null?'-':F(x.r[2025])}</td><td>${x.t[2026]==null?'-':F(x.t[2026])}</td><td>${x.r[2026]==null?'-':F(x.r[2026])}</td><td>${x.t[2027]==null?'-':F(x.t[2027])}</td><td class="hxu"><strong>${cx.usul>0?F(cx.usul):'-'}</strong><small class="hx-vs-note">${pct==null?'-':(pct>=0?'+':'−')+Math.abs(pct).toFixed(1).replace('.',',')+'%'} dari Target 2027</small></td><td class="hxmanual-cell"><div class="hx-pair">${pair('rec','volume',rv,'Volume')}${pair('rec','nominal',rn,'Nominal Rp')}</div><small>${rate>0?'Tarif Rp'+F(rate)+' / '+esc(tar.unit||'satuan'):'Tarif belum tersedia'}</small></td><td class="hxmanual-cell"><div class="hx-pair">${pair('official','volume',ov,'Volume')}${pair('official','nominal',on,'Nominal Rp')}</div><small>${rate>0?'Tarif Rp'+F(rate)+' / '+esc(tar.unit||'satuan'):'Tarif belum tersedia'}</small></td></tr>`;
  }).join('');
- const parentTotals=children.reduce((z,x,j)=>{const key=H_MANUAL_CONTEXT.children[j].key,tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=manualData[hManualVolumeKey(key)],rn=manualData[hManualRecNominalKey(key)],on=manualData[key];if(rn!=null){z.rec+=Number(rn)||0;z.hasRec=true}else if(rv!=null&&rate>0){z.rec+=Number(rv)*rate;z.hasRec=true}if(on!=null){z.off+=Number(on)||0;z.hasOff=true}return z},{rec:0,off:0,hasRec:false,hasOff:false});
+ const parentTotals=children.reduce((z,x,j)=>{const key=H_MANUAL_CONTEXT.children[j].key,tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=manualData[hManualVolumeKey(key)],rn=manualData[hManualRecNominalKey(key)],on=manualData[key];if(rn!=null){z.rec+=Number(rn)||0;z.hasRec=true}else if(rv!=null&&rate>0){z.rec+=Number(rv)*rate;z.hasRec=true}if(on!=null){z.off+=Number(on)||0;z.hasOff=true}return z},{rec:0,off:0,hasRec:false,hasOff:false});if(hMode==='satker'){if(!parentTotals.hasRec){const v=manualData[hManualDbParentKey('satker',r.name,r.province||'','rec')];if(v!=null){parentTotals.rec=Number(v)||0;parentTotals.hasRec=true}}if(!parentTotals.hasOff){const v=manualData[hManualDbParentKey('satker',r.name,r.province||'','off')];if(v!=null){parentTotals.off=Number(v)||0;parentTotals.hasOff=true}}}
  dt=dt.replace(/(<span class="hx-parent-rec">)[\s\S]*?(<\/span>)/,'$1'+(parentTotals.hasRec?'Rp'+F(parentTotals.rec):'Belum diinput')+'$2').replace(/(<span class="hx-parent-off">)[\s\S]*?(<\/span>)/,'$1'+(parentTotals.hasOff?'Rp'+F(parentTotals.off):'Belum diinput')+'$2');
  const method=`<label class="hx-method-inline"><span>Metode proyeksi</span><select aria-label="Metode proyeksi target 2028" onchange="setH('m',this.value);showHist(${i},true)">${Object.keys(H_MNAME).map(k=>`<option value="${k}" ${k===hMeth?'selected':''}>${H_MNAME[k]}</option>`).join('')}</select></label>`;
  const childTable=children.length?`<div class="tbl" style="margin-top:10px"><div class="scroll hxchild-scroll"><table class="pnt hxchildtab"><thead><tr>${detailHead}</tr></thead><tbody>${detailRows}</tbody></table></div></div>`:'<div class="note">Rincian belum tersedia.</div>';
@@ -4407,7 +4408,7 @@ async function loadLive(){
   const all=parseCSV(await res.text());const secs=splitSections(all);
   if(!secs||!secs[0].rows.length)throw new Error('format: '+all.filter(isHead).length+' baris judul kolom; blok terbanyak pada satu baris: '+(window.__blk||0)+', butuh 5');
   const keys=['tarif','per','tusi','akun','satker'];const nd={};keys.forEach((k,i)=>nd[k]=secs[i].rows);
-  nd.tarif=orderTarif(nd.tarif);DS=nd;DET=secs[4].detMap||{};DETA=secs[4].detAkun||{};assignNums();NOLR=parseNol(all);HIST=parseHist(all);
+  nd.tarif=orderTarif(nd.tarif);DS=nd;DET=secs[4].detMap||{};DETA=secs[4].detAkun||{};assignNums();NOLR=parseNol(all);HIST=parseHist(all);if(typeof pnbpRebuildFromHist==='function')setTimeout(pnbpRebuildFromHist,0);
   const tot=secs[1].total||secs[0].total;const tt=tot?{t:tot[0],r:tot[1],p:P(tot[1],tot[0])}:sums(DS.tarif);
   TOTAL_ALL={t:tt.t,r:tt.r,p:tt.p};
   try{let m=null;if(all[0]&&all[0][3])m=String(all[0][3]).trim().match(/^(\d{1,2})[-\/ ]([A-Za-z]{3,})[-\/ ](\d{2,4})$/);if(!m)all.slice(0,4).forEach(rw=>rw.forEach((c,k)=>{if(!m&&/^tanggal/i.test(String(c).trim())){const v=rw.slice(k+1).find(z=>/\d/.test(z));const x=v&&String(v).trim().match(/^(\d{1,2})[-\/ ]([A-Za-z]{3,})[-\/ ](\d{2,4})$/);if(x)m=x}}));
@@ -4524,16 +4525,15 @@ function pnbpLoose(v){
  return pnbpNorm(String(v==null?'':v).replace(/^\s*\d{1,3}\s*[).:-]\s*/,'').replace(/^\s*\d{6}\s*[-–—:|]?\s*/,''));
 }
 function pnbpMakeStore(master,usulan){
- const out={}, normCode=v=>String(v==null?'':v).replace(/\D/g,'').padStart(6,'0');
+ const out={}, normCode=v=>String(v==null?'':v).replace(/\D/g,'').padStart(6,'0'), num=v=>{const n=typeof v==='number'?v:Number(String(v==null?'':v).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.'));return Number.isFinite(n)?n:0};
  const satkerByCode=new Map(pnbpRows(master.satker).map(x=>[normCode(x.Kode_Satker),x]));
- const satkerAliases=new Map();
+ const serviceByCode=new Map(pnbpRows(master.layanan).map(x=>[String(x.Kode_Layanan||'').trim(),x]));
+ const satkerAliases=new Map(),serviceAliases=new Map();
  pnbpRows(master.satker).forEach(sr=>{
   const code=normCode(sr.Kode_Satker),names=new Set([String(sr.Nama_Satker||'')]);
   pnbpRows(HIST.satkerRows).forEach(row=>{if(pnbpLoose(row.name)===pnbpLoose(sr.Nama_Satker))names.add(String(row.name||''));});
-  names.add(code+' '+String(sr.Nama_Satker||''));
-  satkerAliases.set(code,[...names].filter(Boolean));
+  names.add(code+' '+String(sr.Nama_Satker||''));satkerAliases.set(code,[...names].filter(Boolean));
  });
- const serviceAliases=new Map();
  pnbpRows(master.layanan).forEach(svc=>{
   const names=new Set([String(svc.Nama_Layanan||'')]);
   pnbpRows(HIST.rows).forEach(row=>{if(pnbpLoose(row.name)===pnbpLoose(svc.Nama_Layanan))names.add(String(row.name||''));});
@@ -4541,18 +4541,21 @@ function pnbpMakeStore(master,usulan){
  });
  const writePair=(mode,satkerName,serviceName,province,rec,off)=>{
   const key=hManualKey(mode,mode==='satker'?satkerName:serviceName,mode==='satker'?serviceName:satkerName,province||'');
-  if(rec){out[hManualVolumeKey(key)]=Number(rec.Volume)||0;out[hManualRecNominalKey(key)]=Number(rec.Nominal)||0;}
-  if(off){out[hManualOfficialVolumeKey(key)]=Number(off.Volume)||0;out[key]=Number(off.Nominal)||0;}
+  if(rec){out[hManualVolumeKey(key)]=num(rec.Volume);out[hManualRecNominalKey(key)]=num(rec.Nominal);}
+  if(off){out[hManualOfficialVolumeKey(key)]=num(off.Volume);out[key]=num(off.Nominal);}
  };
  const byKey=new Map();
  const add=(d,type)=>{
-  const code=normCode(d.Kode_Satker),sr=satkerByCode.get(code);
-  const satkerName=String((sr&&sr.Nama_Satker)||d.Nama_Satker||''),serviceName=String(d.Nama_Layanan||'');
+  const code=normCode(d.Kode_Satker),sr=satkerByCode.get(code),svc=serviceByCode.get(String(d.Kode_Layanan||'').trim());
+  const satkerName=String((sr&&sr.Nama_Satker)||d.Nama_Satker||''),serviceName=String((svc&&svc.Nama_Layanan)||d.Nama_Layanan||'');
   if(!satkerName||!serviceName)return;
-  const province=String((sr&&sr.Provinsi)||'');
+  const province=String((sr&&sr.Provinsi)||d.Provinsi||'');
   const k=[code,pnbpLoose(serviceName),pnbpNorm(province)].join('|');
   if(!byKey.has(k))byKey.set(k,{code,satkerName,serviceName,province,rec:null,off:null});
-  byKey.get(k)[type]=d;
+  const current=byKey.get(k)[type];
+  // Jika terdapat lebih dari satu baris layanan untuk pasangan yang sama, jumlahkan nilainya.
+  if(!current)byKey.get(k)[type]={Volume:num(d.Volume),Nominal:num(d.Nominal)};
+  else{current.Volume+=num(d.Volume);current.Nominal+=num(d.Nominal)}
  };
  pnbpRows(usulan.detailRekomendasi).forEach(d=>add(d,'rec'));
  pnbpRows(usulan.detailResmi).forEach(d=>add(d,'off'));
@@ -4563,6 +4566,21 @@ function pnbpMakeStore(master,usulan){
    writePair('satker',sn,ln,x.province,x.rec,x.off);
    writePair('layanan',sn,ln,x.province,x.rec,x.off);
   }));
+ });
+ // Data induk dari USULAN_TAHUNAN dan USULAN_RESMI_TAHUNAN tetap dibaca.
+ // Nilai induk menjadi fallback bila detail layanan belum tersedia; tidak menimpa jumlah detail.
+ const detailsBySatker=new Map();byKey.forEach(x=>{const k=x.code;if(!detailsBySatker.has(k))detailsBySatker.set(k,{rec:0,off:0,hasRec:false,hasOff:false});const z=detailsBySatker.get(k);if(x.rec){z.rec+=num(x.rec.Nominal);z.hasRec=true}if(x.off){z.off+=num(x.off.Nominal);z.hasOff=true}});
+ const parentRec=new Map(pnbpRows(usulan.rekomendasi).map(x=>[normCode(x.Kode_Satker),x]));
+ const parentOff=new Map(pnbpRows(usulan.resmi).map(x=>[normCode(x.Kode_Satker),x]));
+ const allCodes=new Set([...parentRec.keys(),...parentOff.keys()]);
+ allCodes.forEach(code=>{
+  const sr=satkerByCode.get(code);if(!sr)return;
+  const names=satkerAliases.get(code)||[String(sr.Nama_Satker||'')],province=String(sr.Provinsi||'');
+  const rec=parentRec.get(code),off=parentOff.get(code),details=detailsBySatker.get(code)||{};
+  names.forEach(name=>{
+   if(rec)out[hManualDbParentKey('satker',name,province,'rec')]=num(rec.Total_Rekomendasi);
+   if(off)out[hManualDbParentKey('satker',name,province,'off')]=num(off.Total_Usulan_Resmi);
+  });
  });
  return out;
 }
@@ -4577,6 +4595,7 @@ function pnbpRefreshDashboard(){
   if(wasOpen&&Number.isInteger(idx))showHist(idx,true);
  }catch(e){console.warn('Refresh tampilan histori:',e)}
 }
+function pnbpRebuildFromHist(){if(!PNBP_DB||!PNBP_DB.ready||!PNBP_DB.master||!PNBP_DB.usulan)return;try{hManualWrite(pnbpMakeStore(PNBP_DB.master,PNBP_DB.usulan));pnbpRefreshDashboard()}catch(e){console.warn('Pemetaan ulang data Histori dari database pusat:',e)}}
 async function pnbpLoadDatabase(){
  if(!pnbpApiUrl()||pnbpApiUrl().includes('ISI_URL_')){PNBP_DB.status='URL Web App belum diatur.';return}
  PNBP_DB.loading=true;PNBP_DB.status='Mengambil data dari database pusat…';
