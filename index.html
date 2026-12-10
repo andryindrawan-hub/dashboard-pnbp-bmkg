@@ -4127,7 +4127,7 @@ function hManualOfficialVolumeKey(key){return JSON.stringify(['officialVolume202
 function hReadDraftValues(){
  if(!H_MANUAL_CONTEXT)return null;
  const data=hManualRead();
- document.querySelectorAll('#rdb [data-hpair-index]').forEach(input=>{const item=H_MANUAL_CONTEXT.children[Number(input.dataset.hpairIndex)];if(!item)return;const kind=input.dataset.kind,field=input.dataset.field,raw=String(input.value||'').trim(),key=kind==='rec'?(field==='volume'?hManualVolumeKey(item.key):hManualRecNominalKey(item.key)):(field==='volume'?hManualOfficialVolumeKey(item.key):item.key);if(!raw)delete data[key];else{const v=hManualNumber(raw);if(v!=null)data[key]=v}});
+ document.querySelectorAll('#rdb [data-hpair-index]').forEach(input=>{const item=H_MANUAL_CONTEXT.children[Number(input.dataset.hpairIndex)];if(!item)return;const kind=input.dataset.kind,field=input.dataset.field,raw=String(input.value??'').trim(),key=kind==='rec'?(field==='volume'?hManualVolumeKey(item.key):hManualRecNominalKey(item.key)):(field==='volume'?hManualOfficialVolumeKey(item.key):item.key);if(!raw)delete data[key];else{const v=hManualNumber(raw);if(v!=null)data[key]=v}});
  return data;
 }
 function hUpdateParentFromChildren(data){if(!H_MANUAL_CONTEXT)return;const total=H_MANUAL_CONTEXT.children.reduce((sum,item)=>sum+(Number(data[item.key])||0),0);data[H_MANUAL_CONTEXT.parentKey]=Math.round(total);const parent=document.querySelector('#rdb [data-hparent-target2028]');if(parent)parent.value=F(Math.round(total));}
@@ -4152,7 +4152,7 @@ function hApplyParentAllocation(raw){
 }
 function setHAllocMethod(value){H_ALLOC_METHOD=['realisasi','target','equal','manual'].includes(value)?value:'realisasi';const parent=document.querySelector('#rdb [data-hparent-target2028]');if(parent&&String(parent.value||'').trim()&&H_ALLOC_METHOD!=='manual')hApplyParentAllocation(parent.value);else if(H_ALLOC_METHOD==='manual')hManualSetStatus('Pengaturan Manual aktif. Nominal total tidak dibagi otomatis.');}
 
-function hOnParentTargetInput(input){const raw=String(input.value||'').trim();if(raw==='')return;hApplyParentAllocation(raw)}
+function hOnParentTargetInput(input){const raw=String(input.value??'').trim();if(raw==='')return;hApplyParentAllocation(raw)}
 function hUpdateParentSummary(){
  if(!H_MANUAL_CONTEXT)return;const data=hManualRead(),ctx=H_MANUAL_CONTEXT;let rec=0,off=0,hasRec=false,hasOff=false;
  ctx.children.forEach(item=>{const tar=ctx.mode==='satker'?hTariffFor(item.name):hTariffFor(ctx.parent),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=data[hManualVolumeKey(item.key)],rn=data[hManualRecNominalKey(item.key)],on=data[item.key];if(rn!=null){rec+=Number(rn)||0;hasRec=true}else if(rv!=null&&rate>0){rec+=Number(rv)*rate;hasRec=true}if(on!=null){off+=Number(on)||0;hasOff=true}});
@@ -4161,7 +4161,7 @@ function hUpdateParentSummary(){
 function hOnPairInput(input){
  if(!H_MANUAL_CONTEXT||!input)return;
  const i=Number(input.dataset.hpairIndex),item=H_MANUAL_CONTEXT.children[i];if(!item)return;
- const kind=input.dataset.kind,field=input.dataset.field,raw=String(input.value||'').trim(),data=hReadDraftValues(),tar=hTariffFor(H_MANUAL_CONTEXT.mode==='satker'?item.name:H_MANUAL_CONTEXT.parent),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0;
+ const kind=input.dataset.kind,field=input.dataset.field,raw=String(input.value??'').trim(),data=hReadDraftValues(),tar=hTariffFor(H_MANUAL_CONTEXT.mode==='satker'?item.name:H_MANUAL_CONTEXT.parent),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0;
  const vKey=kind==='rec'?hManualVolumeKey(item.key):hManualOfficialVolumeKey(item.key),nKey=kind==='rec'?hManualRecNominalKey(item.key):item.key;
  if(raw===''){delete data[vKey];delete data[nKey]}else{
   const value=hManualNumber(raw);if(value==null)return;
@@ -4179,7 +4179,7 @@ function hOnChildVolumeInput(input){hOnPairInput(input)}
 function saveHistManual(){
  if(!H_MANUAL_CONTEXT)return;
  const data=hReadDraftValues()||hManualRead();
- for(const input of document.querySelectorAll('#rdb [data-hpair-index]')){const raw=String(input.value||'').trim();if(raw!==''&&hManualNumber(raw)==null){input.focus();hManualSetStatus('Periksa angka pada baris rincian. Gunakan angka 0 atau lebih.');return}}
+ for(const input of document.querySelectorAll('#rdb [data-hpair-index]')){const raw=String(input.value??'').trim();if(raw!==''&&hManualNumber(raw)==null){input.focus();hManualSetStatus('Periksa angka pada baris rincian. Gunakan angka 0 atau lebih.');return}}
  if(hManualWrite(data)){
   hManualSetStatus('Isian berhasil disimpan pada browser ini.');
   const outer=$('hres');if(outer){const st=outer.querySelector('.scroll'),top=st?st.scrollTop:0,left=st?st.scrollLeft:0;outer.innerHTML=hBody();const ns=outer.querySelector('.scroll');if(ns){ns.scrollTop=top;ns.scrollLeft=left}}
@@ -4804,7 +4804,7 @@ async function saveHistManual(){
  if(!H_MANUAL_CONTEXT)return;
  const data=hReadDraftValues()||hManualRead();
  for(const input of document.querySelectorAll('#rdb [data-hpair-index]')){
-  const raw=String(input.value||'').trim();if(raw!==''&&hManualNumber(raw)==null){input.focus();hManualSetStatus('Periksa angka pada baris rincian. Gunakan angka 0 atau lebih.');return}
+  const raw=String(input.value??'').trim();if(raw!==''&&hManualNumber(raw)==null){input.focus();hManualSetStatus('Periksa angka pada baris rincian. Gunakan angka 0 atau lebih.');return}
  }
  if(!PNBP_DB.ready){hManualSetStatus('Belum tersambung ke database pusat. '+PNBP_DB.status);notify(PNBP_DB.status);return}
  const btn=document.querySelector('.hxmanual-save');if(btn){btn.disabled=true;btn.textContent='Menyimpan…'}
