@@ -4113,7 +4113,19 @@ function hManualDbParentKey(mode,parent,province='',kind='rec'){return JSON.stri
 function hManualNorm(v){return String(v==null?'':v).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\u00A0/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('id-ID')}
 function hManualKey(mode,parent,child,province=''){return JSON.stringify([mode,parent,child,province].map(hManualNorm))}
 // Untuk tampilan per layanan, gunakan kunci provinsi yang berasal dari baris histori (bukan hanya label provinsi master).
-function hManualDataKey(mode,parent,child,province='',data={}){const exact=hManualKey(mode,parent,child,province);if(Object.prototype.hasOwnProperty.call(data,exact))return exact;if(mode==='layanan'){const fallback=hManualKey(mode,parent,child,'');if(Object.prototype.hasOwnProperty.call(data,fallback))return fallback}return exact}
+function hManualDataKey(mode,parent,child,province='',data={}){
+ const exact=hManualKey(mode,parent,child,province);
+ if(Object.prototype.hasOwnProperty.call(data,exact))return exact;
+ const fallback=hManualKey(mode,parent,child,'');
+ if(Object.prototype.hasOwnProperty.call(data,fallback))return fallback;
+ // Untuk mode layanan, provinsi pada sumber histori kadang berbeda format.
+ // Cari kunci pasangan induk-anak yang sama tanpa menganggap provinsi sebagai identitas.
+ const wanted=[mode,parent,child].map(hManualNorm);
+ for(const key of Object.keys(data)){
+  try{const parts=JSON.parse(key);if(Array.isArray(parts)&&parts.length===4&&parts.slice(0,3).map(hManualNorm).every((v,i)=>v===wanted[i]))return key}catch(_){}
+ }
+ return exact;
+}
 function hManualRead(){try{const x=JSON.parse(localStorage.getItem(H_MANUAL_STORAGE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(e){return {}}}
 function hManualWrite(data){try{localStorage.setItem(H_MANUAL_STORAGE_KEY,JSON.stringify(data));return true}catch(e){notify('Penyimpanan browser tidak tersedia atau penuh. Unduh Excel sebagai cadangan.');return false}}
 function hManualNumber(v){if(v==null||String(v).trim()==='')return null;const n=typeof v==='number'?v:parseNum(v);return Number.isFinite(n)&&n>=0?n:null}
@@ -4127,7 +4139,7 @@ function hManualOfficialVolumeKey(key){return JSON.stringify(['officialVolume202
 function hReadDraftValues(){
  if(!H_MANUAL_CONTEXT)return null;
  const data=hManualRead();
- document.querySelectorAll('#rdb [data-hpair-index]').forEach(input=>{const item=H_MANUAL_CONTEXT.children[Number(input.dataset.hpairIndex)];if(!item)return;const kind=input.dataset.kind,field=input.dataset.field,raw=String(input.value??'').trim(),key=kind==='rec'?(field==='volume'?hManualVolumeKey(item.key):hManualRecNominalKey(item.key)):(field==='volume'?hManualOfficialVolumeKey(item.key):item.key);if(!raw)delete data[key];else{const v=hManualNumber(raw);if(v!=null)data[key]=v}});
+ document.querySelectorAll('#rdb [data-hpair-index]').forEach(input=>{const item=H_MANUAL_CONTEXT.children[Number(input.dataset.hpairIndex)];if(!item)return;const kind=input.dataset.kind,field=input.dataset.field,raw=String(input.value??'').trim(),key=kind==='rec'?(field==='volume'?hManualVolumeKey(item.key):hManualRecNominalKey(item.key)):(field==='volume'?hManualOfficialVolumeKey(item.key):item.key);if(raw==='')delete data[key];else{const v=hManualNumber(raw);if(v!==null)data[key]=v}});
  return data;
 }
 function hUpdateParentFromChildren(data){if(!H_MANUAL_CONTEXT)return;const total=H_MANUAL_CONTEXT.children.reduce((sum,item)=>sum+(Number(data[item.key])||0),0);data[H_MANUAL_CONTEXT.parentKey]=Math.round(total);const parent=document.querySelector('#rdb [data-hparent-target2028]');if(parent)parent.value=F(Math.round(total));}
@@ -4165,8 +4177,8 @@ function hOnPairInput(input){
  const vKey=kind==='rec'?hManualVolumeKey(item.key):hManualOfficialVolumeKey(item.key),nKey=kind==='rec'?hManualRecNominalKey(item.key):item.key;
  if(raw===''){delete data[vKey];delete data[nKey]}else{
   const value=hManualNumber(raw);if(value==null)return;
-  if(field==='volume'){data[vKey]=value;if(rate>0)data[nKey]=Math.round(value*rate)}
-  else{data[nKey]=value;if(rate>0)data[vKey]=Math.round((value/rate)*10000)/10000}
+  if(field==='volume'){data[vKey]=value;if(rate>0)data[nKey]=Math.round(value*rate);else if(value===0)data[nKey]=0}
+  else{data[nKey]=value;if(rate>0)data[vKey]=Math.round((value/rate)*10000)/10000;else if(value===0)data[vKey]=0}
  }
  hManualWrite(data);hUpdateParentSummary();
  const vol=document.querySelector(`#rdb [data-hpair-index="${i}"][data-kind="${kind}"][data-field="volume"]`),nom=document.querySelector(`#rdb [data-hpair-index="${i}"][data-kind="${kind}"][data-field="nominal"]`);
@@ -4238,7 +4250,7 @@ function showHist(i,keepDetailSort=false){
  const manualData=hManualRead(),detailDraft=H_DETAIL_DRAFT||{};
  const detailValue=(x,k)=>{const key=hManualDataKey(hMode,r.name,x.name,x.province||'',manualData),tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=manualData[hManualVolumeKey(key)],rn=manualData[hManualRecNominalKey(key)],off=manualData[key];if(k==='name')return dec(x.name).toLocaleLowerCase('id-ID');if(k==='no')return (r.children||[]).indexOf(x);if(k[0]==='t'||k[0]==='r')return x[k[0]][Number(k.slice(1))]??-1;if(k==='projection')return hCalc(x).usul;if(k==='rec')return rn!=null?Number(rn):rv!=null&&rate>0?Number(rv)*rate:-1;if(k==='official')return off==null?-1:Number(off);return -1};
  children.sort((a,b)=>{const k=H_DETAIL_SORT.col,va=detailValue(a,k),vb=detailValue(b,k);if(va<vb)return -1*H_DETAIL_SORT.dir;if(va>vb)return H_DETAIL_SORT.dir;return a.name.localeCompare(b.name,'id')});
- H_MANUAL_CONTEXT={mode:hMode,parent:r.name,parentProvince:r.province||'',parentKey:parentKey,activeIndex:i,children:children.map(x=>({name:x.name,province:x.province||'',row:x,key:hManualKey(hMode,r.name,x.name,x.province||'')}))};
+ H_MANUAL_CONTEXT={mode:hMode,parent:r.name,parentProvince:r.province||'',parentKey:parentKey,activeIndex:i,children:children.map(x=>({name:x.name,province:x.province||'',row:x,key:hManualDataKey(hMode,r.name,x.name,x.province||'',manualData)}))};
  const cols=[['no','No'],['name',hMode==='satker'?'Layanan':'Nama Satker'],['t2024','Target 2024'],['r2024','Realisasi 2024'],['t2025','Target 2025'],['r2025','Realisasi 2025'],['t2026','Target 2026'],['r2026','Realisasi 2026'],['t2027','Target 2027'],['projection','Proyeksi Target 2028 (Vs Target 2027)'],['rec','Rekomendasi Target 2028'],['official','Usulan Target 2028']];
  const detailHead=cols.map(([k,l])=>{const st=H_DETAIL_SORT,arr=st.col===k?(st.dir===1?' &#9650;':' &#9660;'):'';return `<th scope="col"><button type="button" class="sortbtn" onclick="sortHistDetail('${k}')">${l}${arr}</button></th>`}).join('');
  const detailRows=children.map((x,j)=>{const key=H_MANUAL_CONTEXT.children[j].key,tar=hMode==='satker'?hTariffFor(x.name):hTariffFor(r.name),rate=tar&&Number(tar.tariff)>0?Number(tar.tariff):0,rv=manualData[hManualVolumeKey(key)]??'',rn=manualData[hManualRecNominalKey(key)]??(rv!==''&&rate>0?Math.round(Number(rv)*rate):''),ov=manualData[hManualOfficialVolumeKey(key)]??'',on=manualData[key]??'',cx=hCalc(x),target=x.t[2027],pct=target>0?(cx.usul-target)/target*100:null;
@@ -4685,11 +4697,26 @@ function pnbpBuildGroups(store,master,usulan,context=H_MANUAL_CONTEXT){
  const scopeCodes = context ? new Set((context.mode==='satker' ? [context.parent] : (context.children||[]).map(x=>x.name))
   .map(name=>resolveSatker(name)).filter(Boolean).map(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0'))) : null;
  if(context&&scopeCodes&&scopeCodes.size===0)throw new Error('Satker pada tampilan aktif tidak cocok dengan MASTER_SATKER.');
- const scopeService = context && context.mode==='layanan' ? pnbpNorm(context.parent) : '';
+ const scopeService = context && context.mode==='layanan' ? pnbpLoose(context.parent) : '';
  const inScope = (satkerName,serviceName) => {
   const sr=resolveSatker(satkerName);
   const code=sr?String(sr.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0'):'';
-  return (!scopeCodes || scopeCodes.has(code)) && (!scopeService || pnbpNorm(serviceName)===scopeService);
+  return (!scopeCodes || scopeCodes.has(code)) && (!scopeService || pnbpLoose(serviceName)===scopeService);
+ };
+ // Dalam satu pasangan Satker-layanan, pnbpMakeStore dapat menyediakan alias
+ // untuk mode Satker dan mode layanan. Saat menyimpan, gunakan hanya kunci dari
+ // tampilan yang sedang diedit agar alias lama dari tampilan lain tidak menimpa
+ // perubahan terbaru.
+ const preferredStoreKeyByPair=new Map();
+ if(context&&Array.isArray(context.children))context.children.forEach(child=>{
+  const pair=JSON.stringify([context.mode,pnbpNorm(context.parent),pnbpNorm(child.name)]);
+  preferredStoreKeyByPair.set(pair,child.key);
+ });
+ const isPreferredStoreKey=(mode,parentName,childName,innerKey)=>{
+  if(!context||mode!==context.mode)return !context;
+  const pair=JSON.stringify([mode,pnbpNorm(parentName),pnbpNorm(childName)]);
+  const preferred=preferredStoreKeyByPair.get(pair);
+  return !preferred||preferred===innerKey;
  };
  const ensure=(satkerName,province)=>{
   const raw=String(satkerName==null?'':satkerName).trim(),key=pnbpNorm(raw);
@@ -4735,6 +4762,8 @@ function pnbpBuildGroups(store,master,usulan,context=H_MANUAL_CONTEXT){
   if(!Array.isArray(inner)||inner.length<4)return;
   const [mode,a,b,province]=inner;let satkerName,serviceName;
   if(mode==='satker'){satkerName=a;serviceName=b}else if(mode==='layanan'){serviceName=a;satkerName=b}else return;
+  if(context&&mode!==context.mode)return;
+  if(!isPreferredStoreKey(mode,a,b,outer[1]))return;
   if(!inScope(satkerName,serviceName))return;
   const g=ensure(satkerName,province);setValue(g,serviceName,outer[0],value);
  });
@@ -4743,6 +4772,8 @@ function pnbpBuildGroups(store,master,usulan,context=H_MANUAL_CONTEXT){
   let inner;try{inner=JSON.parse(storageKey)}catch(_){return}
   if(!Array.isArray(inner)||inner.length!==4||!['satker','layanan'].includes(inner[0]))return;
   const [mode,a,b,province]=inner;const satkerName=mode==='satker'?a:b,serviceName=mode==='satker'?b:a;
+  if(context&&mode!==context.mode)return;
+  if(!isPreferredStoreKey(mode,a,b,storageKey))return;
   if(!inScope(satkerName,serviceName))return;
   const g=ensure(satkerName,province);setValue(g,serviceName,'officialNominal2028',value);
  });
@@ -4765,16 +4796,40 @@ async function pnbpSaveStore(store){
  const oldRec=new Map(pnbpRows(PNBP_DB.usulan.rekomendasi).map(x=>[String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0'),x]));
  const oldOff=new Map(pnbpRows(PNBP_DB.usulan.resmi).map(x=>[String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0'),x]));
  const oldRecDetails=pnbpRows(PNBP_DB.usulan.detailRekomendasi),oldOffDetails=pnbpRows(PNBP_DB.usulan.detailResmi);
+ // Bandingkan juga nilai input per-kunci dengan snapshot database. Ini menjaga
+ // perubahan eksplisit ke angka 0 tetap terdeteksi meskipun hasil normalisasi
+ // rincian kebetulan terlihat sama.
+ const currentStore=store||{},baselineStore=pnbpMakeStore(PNBP_DB.master,PNBP_DB.usulan);
+ const keyChanged=key=>{
+  const hasNow=Object.prototype.hasOwnProperty.call(currentStore,key),hasOld=Object.prototype.hasOwnProperty.call(baselineStore,key);
+  if(hasNow!==hasOld)return true;
+  if(!hasNow)return false;
+  const a=Number(currentStore[key]),b=Number(baselineStore[key]);
+  return !(Number.isFinite(a)&&Number.isFinite(b)&&a===b);
+ };
+ const satkerByName=new Map(pnbpRows(PNBP_DB.master.satker).map(x=>[pnbpNorm(x.Nama_Satker),String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')]));
+ const serviceByName=new Map(pnbpRows(PNBP_DB.master.layanan).map(x=>[pnbpNorm(x.Nama_Layanan),String(x.Kode_Layanan||'').trim()]));
+ const changedRecCodes=new Set(),changedOffCodes=new Set();
+ (H_MANUAL_CONTEXT&&H_MANUAL_CONTEXT.children||[]).forEach(child=>{
+  const satkerName=H_MANUAL_CONTEXT.mode==='satker'?H_MANUAL_CONTEXT.parent:child.name;
+  const serviceName=H_MANUAL_CONTEXT.mode==='satker'?child.name:H_MANUAL_CONTEXT.parent;
+  const code=satkerByName.get(pnbpNorm(satkerName))||(()=>{const m=String(satkerName).match(/^\s*(\d{6})(?:\s*[-–—:|]\s*|\s+|$)/);return m?m[1]:''})();
+  if(!code)return;
+  const recKeys=[hManualVolumeKey(child.key),hManualRecNominalKey(child.key)];
+  const offKeys=[hManualOfficialVolumeKey(child.key),child.key];
+  if(recKeys.some(keyChanged))changedRecCodes.add(code);
+  if(offKeys.some(keyChanged))changedOffCodes.add(code);
+ });
  let changedRec=0,changedOff=0;
  for(const g of groups.values()){
   const rec=[...g.rec.values()],off=[...g.off.values()];
   const prevRec=oldRecDetails.filter(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===g.kodeSatker);
   const prevOff=oldOffDetails.filter(x=>String(x.Kode_Satker||'').replace(/\D/g,'').padStart(6,'0')===g.kodeSatker);
   const hasRec=oldRec.has(g.kodeSatker),hasOff=oldOff.has(g.kodeSatker);
-  if(pnbpDetailSignature(rec)!==pnbpDetailSignature(prevRec)||(!hasRec&&rec.length)){
+  if(pnbpDetailSignature(rec)!==pnbpDetailSignature(prevRec)||changedRecCodes.has(g.kodeSatker)||(!hasRec&&rec.length)){
    items.push({action:'saveRecommendation',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:rec});changedRec++;
   }
-  if(pnbpDetailSignature(off)!==pnbpDetailSignature(prevOff)||(!hasOff&&off.length)){
+  if(pnbpDetailSignature(off)!==pnbpDetailSignature(prevOff)||changedOffCodes.has(g.kodeSatker)||(!hasOff&&off.length)){
    items.push({action:'saveOfficial',tahunAnggaran:PNBP_DB_YEAR,kodeSatker:g.kodeSatker,namaSatker:g.namaSatker,picTerakhir:g.picTerakhir,status:'Draft',details:off});changedOff++;
   }
  }
