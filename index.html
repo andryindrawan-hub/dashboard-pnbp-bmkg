@@ -4782,8 +4782,14 @@ async function pnbpSaveStore(store){
  let confirmed=0;
  for(let i=0;i<items.length;i+=20){
   const batch=items.slice(i,i+20),response=await pnbpPost({action:'saveBatch',items:batch});
+  // Sebagian deployment Apps Script lama mengembalikan array results lengkap
+  // tetapi belum menyertakan metadata jumlahPaket. Array hasil adalah bukti
+  // utama: doPost hanya mengembalikannya setelah seluruh item batch selesai.
   const results=pnbpRows(response.results);
-  if(Number(response.jumlahPaket)!==batch.length||results.length!==batch.length)throw new Error('Server belum mengonfirmasi seluruh paket penyimpanan. Dikonfirmasi '+results.length+' dari '+batch.length+'.');
+  const reportedCount=response.jumlahPaket;
+  if(results.length!==batch.length || (reportedCount!==undefined && reportedCount!==null && Number(reportedCount)!==batch.length)){
+   throw new Error('Konfirmasi server tidak lengkap. Hasil diterima '+results.length+' dari '+batch.length+' paket'+(reportedCount==null?' (metadata jumlahPaket tidak tersedia).':'; server melaporkan '+reportedCount+'.'));
+  }
   confirmed+=results.length;
  }
  if(confirmed!==items.length)throw new Error('Jumlah paket terkonfirmasi tidak sesuai. '+confirmed+' dari '+items.length+'.');
