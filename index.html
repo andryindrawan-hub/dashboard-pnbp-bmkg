@@ -514,21 +514,34 @@ footer {
     padding: 8px 20px 24px
 }
 #t {
-    position: fixed;
-    bottom: calc(20px + env(safe-area-inset-bottom,0px));
-    left: 50%;
-    transform: translateX(-50%);
-    background: #1D344E;
-    color: #fff;
-    padding: 10px 16px;
-    border-radius: 10px;
+    position: fixed !important;
+    top: calc(18px + env(safe-area-inset-top, 0px)) !important;
+    bottom: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: max-content;
+    max-width: min(92vw, 680px);
+    box-sizing: border-box;
+    padding: 12px 18px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 12px;
+    background: #17324B !important;
+    color: #fff !important;
+    text-align: center;
+    line-height: 1.45;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 34px rgba(10,25,40,.28);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity .2s;
-    z-index: 50
+    transition: opacity .2s, visibility .2s;
+    z-index: 999999 !important;
 }
 #t.s {
-    opacity: 1
+    opacity: 1;
+    visibility: visible
 }
 @media print {
     nav,.bd,header .hb,header .live,.top .b,footer,#t {
@@ -4835,8 +4848,11 @@ async function pnbpSaveStore(store){
  }
  if(!items.length)return {jumlahSatker:0,jumlahPaket:0,tidakAdaPerubahan:true};
  let confirmed=0;
+ const __pnbpSaveStarted=performance.now();
  for(let i=0;i<items.length;i+=20){
+  const __pnbpBatchStarted=performance.now();
   const batch=items.slice(i,i+20),response=await pnbpPost({action:'saveBatch',items:batch});
+  console.info('[PNBP timing] POST saveBatch '+(i/20+1)+': '+Math.round(performance.now()-__pnbpBatchStarted)+' ms', {paket:batch.length, hasil:pnbpRows(response.results).length});
   // Sebagian deployment Apps Script lama mengembalikan array results lengkap
   // tetapi belum menyertakan metadata jumlahPaket. Array hasil adalah bukti
   // utama: doPost hanya mengembalikannya setelah seluruh item batch selesai.
@@ -4849,7 +4865,10 @@ async function pnbpSaveStore(store){
  }
  if(confirmed!==items.length)throw new Error('Jumlah paket terkonfirmasi tidak sesuai. '+confirmed+' dari '+items.length+'.');
  // Satu kali baca ulang setelah seluruh paket selesai untuk memastikan data yang tersimpan.
+ const __pnbpReadbackStarted=performance.now();
  const fresh=await pnbpGet('getAllUsulan',{tahun:PNBP_DB_YEAR});
+ console.info('[PNBP timing] GET readback: '+Math.round(performance.now()-__pnbpReadbackStarted)+' ms');
+ console.info('[PNBP timing] Total pnbpSaveStore: '+Math.round(performance.now()-__pnbpSaveStarted)+' ms');
  PNBP_DB.usulan=fresh;
  const synced=pnbpMakeStore(PNBP_DB.master,fresh);
  hManualWrite(synced);
